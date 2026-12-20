@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pl">
 <head>
@@ -6,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#030406">
 <title>FIGO — Mission Control</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
 :root{
@@ -47,7 +48,6 @@ header{
   height:62px;padding:0 16px;display:flex;align-items:center;
   justify-content:space-between;border-bottom:1px solid #ffffff12;
   background:#030508df;backdrop-filter:blur(22px);
-  -webkit-backdrop-filter:blur(22px);
   position:sticky;top:0;z-index:10;
 }
 .logo{font-size:23px;font-weight:850;letter-spacing:6px;color:#e0eaf5;text-shadow:0 0 18px #65aaff44}
@@ -62,7 +62,6 @@ main{width:min(700px,100%);margin:auto;padding:14px}
   background:radial-gradient(circle at 50% 50%,#030507 0%,#05080d 48%,#0a1726 72%,#101e30 100%);
   box-shadow:0 0 35px var(--glow),0 0 90px #155ca522,inset 0 0 35px #000;
   animation:corePulse 5s ease-in-out infinite;
-  -webkit-tap-highlight-color:transparent;
 }
 .orb:after,.orb:before{content:"";position:absolute;border-radius:50%;pointer-events:none}
 .orb:after{inset:-17px;border:1px solid #73baff33;box-shadow:0 0 28px #278bff18;animation:spin 24s linear infinite}
@@ -80,14 +79,13 @@ h1{font-size:23px;letter-spacing:4px;font-weight:650;margin:25px 0 7px}
 .statusline{display:flex;justify-content:center;align-items:center;gap:7px;margin-top:12px;font-size:10px;color:#718399;letter-spacing:1px}
 .statusdot{width:6px;height:6px;border-radius:50%;background:#75c99a;box-shadow:0 0 10px #75c99a88}
 
-.panel{background:rgba(10,13,19,.9);border:1px solid #ffffff15;border-radius:16px;padding:13px;box-shadow:0 15px 50px #0007;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.panel{background:rgba(10,13,19,.9);border:1px solid #ffffff15;border-radius:16px;padding:13px;box-shadow:0 15px 50px #0007;backdrop-filter:blur(18px)}
 .chat-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
 .paneltitle{font-size:10px;color:#8db9e4;letter-spacing:1.8px}
 .chat-name{font-size:11px;color:#8296ad;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-#chat{height:36vh;min-height:230px;max-height:440px;overflow-y:auto;padding:5px 0;overscroll-behavior:contain;scroll-behavior:smooth}
-.msg{padding:12px 14px;border-radius:13px;margin:9px 0;max-width:92%;font-size:14px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;animation:messageIn .22s ease both}
-@keyframes messageIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+#chat{height:36vh;min-height:230px;max-height:440px;overflow-y:auto;padding:5px 0;overscroll-behavior:contain}
+.msg{padding:12px 14px;border-radius:13px;margin:9px 0;max-width:92%;font-size:14px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
 .bot{background:#101720;border:1px solid #202e3d;margin-right:auto}
 .user{background:#14283b;border:1px solid #28435c;margin-left:auto}
 .tag{font-size:9px;color:#91caff;letter-spacing:1.5px;margin-bottom:5px}
@@ -101,19 +99,10 @@ h1{font-size:23px;letter-spacing:4px;font-weight:650;margin:25px 0 7px}
   display:flex;align-items:center;gap:8px;
   padding:7px;background:#10151d;
   border:1px solid #29394a;border-radius:25px;
-  box-shadow:0 0 25px #0009;
 }
-.composer button{
-  flex-shrink:0;width:43px;height:43px;
-  padding:0;border-radius:50%;font-size:20px;
-}
+.composer button{flex-shrink:0;width:43px;height:43px;padding:0;border-radius:50%;font-size:20px}
 #plusBtn{background:#202a36;border-color:#34495e}
-#input{
-  width:100%;min-width:0;background:transparent;
-  border:0;padding:12px 4px;color:#edf5ff;
-  font-size:14px;outline:none;
-}
-#input:focus{box-shadow:none}
+#input{width:100%;min-width:0;background:transparent;border:0;padding:12px 4px;color:#edf5ff;font-size:14px;outline:none}
 #send{min-width:43px;background:#287df5;border:0;color:white}
 
 #plusMenu{
@@ -123,11 +112,7 @@ h1{font-size:23px;letter-spacing:4px;font-weight:650;margin:25px 0 7px}
   box-shadow:0 12px 45px #000c;
 }
 #plusMenu.show{display:block}
-.plus-option{
-  display:flex;align-items:center;gap:12px;
-  width:100%;text-align:left;margin:3px 0;
-  padding:13px;border:0;background:transparent;font-size:13px;
-}
+.plus-option{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:3px 0;padding:13px;border:0;background:transparent;font-size:13px}
 .plus-option.active{background:#18314a;border:1px solid #416a91}
 
 .actions{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:8px}
@@ -136,11 +121,7 @@ h1{font-size:23px;letter-spacing:4px;font-weight:650;margin:25px 0 7px}
 #voice.off{background:#29171d;border-color:#8a4556}
 .note{text-align:center;font-size:10px;color:#596a7d;margin:12px}
 
-#attachment{
-  display:none;margin-bottom:9px;padding:9px;
-  background:#101923;border:1px solid #293b4e;border-radius:12px;
-  align-items:center;gap:9px;
-}
+#attachment{display:none;margin-bottom:9px;padding:9px;background:#101923;border:1px solid #293b4e;border-radius:12px;align-items:center;gap:9px}
 #attachment img{width:48px;height:48px;object-fit:cover;border-radius:8px}
 #attachment button{margin-left:auto;padding:7px 10px;font-size:11px}
 .file-info{font-size:11px;color:#b9c9d9;overflow-wrap:anywhere}
@@ -150,16 +131,12 @@ h1{font-size:23px;letter-spacing:4px;font-weight:650;margin:25px 0 7px}
 video{width:100%;border-radius:13px;background:#000;max-height:230px;object-fit:cover}
 #liveIndicator{font-size:11px;color:#8daed2;margin:8px 0}
 
-#cameraBox{display:none;margin-top:12px}
-#preview{width:100%;border-radius:12px;margin-top:8px;display:none}
-#cameraStatus{font-size:11px;color:#8daed2;margin:8px 0}
-
 .overlay{display:none;position:fixed;inset:0;background:#0009;z-index:20}
 .overlay.show{display:block}
 .drawer{
   position:fixed;z-index:21;top:0;bottom:0;left:0;width:min(310px,85vw);
   background:#080c12;border-right:1px solid #263442;
-  transform:translateX(-105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);
+  transform:translateX(-105%);transition:transform .3s;
   padding:18px;display:flex;flex-direction:column;gap:12px;
 }
 .drawer.open{transform:translateX(0)}
@@ -182,19 +159,15 @@ video{width:100%;border-radius:13px;background:#000;max-height:230px;object-fit:
   width:100%;max-width:430px;max-height:88vh;overflow-y:auto;
   background:#0b1119;border:1px solid #2a3c4e;border-radius:20px;
   padding:19px;box-shadow:0 25px 100px #000b;
-  animation:panelIn .22s ease both;
 }
-@keyframes panelIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
-.modal-card h2{margin:0 0 5px;font-size:21px;letter-spacing:.5px}
-.modal-card .sub{margin-bottom:20px}
+.modal-card h2{margin:0 0 5px;font-size:21px}
 .setting{margin:17px 0}
 .setting label{display:block;font-size:12px;color:#b7c8da;margin-bottom:8px}
 .setting select,.setting input:not([type=range]){
   width:100%;background:#0b1017;border:1px solid #273442;
   border-radius:12px;padding:13px;color:#edf5ff;font-size:14px;
 }
-.setting input[type=range]{width:100%;padding:0;accent-color:#79baff}
-.range-line{display:flex;justify-content:space-between;font-size:11px;color:#8296ad;margin-top:5px}
+.setting input[type=range]{width:100%;accent-color:#79baff}
 .voice-preview{width:100%;margin-top:8px;background:#14283b}
 .color-options{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .color-choice{padding:11px 5px;font-size:11px}
@@ -202,6 +175,11 @@ video{width:100%;border-radius:13px;background:#000;max-height:230px;object-fit:
 .modal-actions{display:flex;gap:8px;margin-top:20px}
 .modal-actions button{flex:1}
 .secondary{background:#101720}
+.auth-message{font-size:12px;color:#9bb8d5;line-height:1.5;min-height:20px}
+.auth-tabs{display:flex;gap:8px;margin:15px 0}
+.auth-tabs button{flex:1}
+.auth-tabs .selected{background:#18314a;border-color:#6aa9e8}
+.account-email{font-size:12px;color:#91caff;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -210,8 +188,8 @@ video{width:100%;border-radius:13px;background:#000;max-height:230px;object-fit:
 <header>
   <div class="logo">FIGO</div>
   <div class="header-actions">
-    <button id="menuBtn" aria-label="Menu">☰</button>
-    <button id="accountBtn" aria-label="Profil">◉</button>
+    <button id="menuBtn">☰</button>
+    <button id="accountBtn">◉</button>
   </div>
 </header>
 
@@ -231,22 +209,52 @@ video{width:100%;border-radius:13px;background:#000;max-height:230px;object-fit:
   </div>
 </aside>
 
+<!-- KONTO -->
 <div class="modal" id="accountModal">
   <div class="modal-card">
     <h2>Konto FIGO</h2>
-    <div class="sub">USTAWIENIA UŻYTKOWNIKA</div>
-    <div class="setting">
-      <label for="profileName">Twoja nazwa</label>
-      <input id="profileName" placeholder="Wpisz nazwę...">
+    <div class="sub">TWOJE KONTO I DANE</div>
+
+    <div id="loggedOut">
+      <div class="auth-tabs">
+        <button id="loginTab" class="selected">Logowanie</button>
+        <button id="registerTab">Rejestracja</button>
+      </div>
+
+      <div class="setting">
+        <label for="authEmail">Adres e-mail</label>
+        <input id="authEmail" type="email" placeholder="twoj@email.com" autocomplete="email">
+      </div>
+
+      <div class="setting">
+        <label for="authPassword">Hasło</label>
+        <input id="authPassword" type="password" placeholder="Minimum 6 znaków" autocomplete="current-password">
+      </div>
+
+      <button id="authSubmit" style="width:100%">Zaloguj się</button>
+      <p class="auth-message" id="authMessage"></p>
     </div>
+
+    <div id="loggedIn" style="display:none">
+      <p class="account-email" id="accountEmail"></p>
+
+      <div class="setting">
+        <label for="profileName">Twoja nazwa</label>
+        <input id="profileName" placeholder="Wpisz nazwę...">
+      </div>
+
+      <button id="saveAccount" style="width:100%">Zapisz nazwę</button>
+      <button id="logoutBtn" class="secondary" style="width:100%;margin-top:9px">Wyloguj się</button>
+      <p class="auth-message" id="profileMessage"></p>
+    </div>
+
     <div class="modal-actions">
-      <button id="closeAccount" class="secondary">Anuluj</button>
-      <button id="saveAccount">Zapisz</button>
+      <button id="closeAccount" class="secondary">Zamknij</button>
     </div>
-    <p class="note">Profil zapisany lokalnie na tym urządzeniu.</p>
   </div>
 </div>
 
+<!-- PERSONALIZACJA -->
 <div class="modal" id="modifyModal">
   <div class="modal-card">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
@@ -254,6 +262,7 @@ video{width:100%;border-radius:13px;background:#000;max-height:230px;object-fit:
       <button id="closeModify" class="secondary">✕</button>
     </div>
     <div class="sub">PERSONALIZACJA TWOJEGO ASYSTENTA</div>
+
     <div class="setting">
       <label for="voiceGender">Rodzaj głosu</label>
       <select id="voiceGender">
@@ -262,21 +271,25 @@ video{width:100%;border-radius:13px;background:#000;max-height:230px;object-fit:
         <option value="female">Kobiecy</option>
       </select>
     </div>
+
     <div class="setting">
       <label for="voiceSelect">Dostępny głos języka polskiego</label>
       <select id="voiceSelect"><option value="">Automatyczny wybór</option></select>
       <button id="testVoice" class="voice-preview">▶ Posłuchaj próbki głosu</button>
     </div>
+
     <div class="setting">
       <label for="voicePitch">Ton głosu</label>
       <input id="voicePitch" type="range" min="0.65" max="1.45" step="0.05">
       <div class="range-line"><span>Niski</span><span id="pitchValue">Naturalny</span><span>Wysoki</span></div>
     </div>
+
     <div class="setting">
       <label for="voiceRate">Szybkość mówienia</label>
       <input id="voiceRate" type="range" min="0.75" max="1.2" step="0.05">
       <div class="range-line"><span>Wolniej</span><span id="rateValue">Normalnie</span><span>Szybciej</span></div>
     </div>
+
     <div class="setting">
       <label>Wygląd FIGO</label>
       <div class="color-options">
@@ -285,6 +298,7 @@ video{width:100%;border-radius:13px;background:#000;max-height:230px;object-fit:
         <button class="color-choice" data-theme="violet">Fioletowy</button>
       </div>
     </div>
+
     <div class="modal-actions">
       <button id="resetSettings" class="secondary">Resetuj</button>
       <button id="saveSettings">Zapisz ustawienia</button>
@@ -295,7 +309,7 @@ video{width:100%;border-radius:13px;background:#000;max-height:230px;object-fit:
 
 <main>
   <section class="hero">
-    <div class="orb" id="orb" role="button" tabindex="0" aria-label="Modyfikuj FIGO">
+    <div class="orb" id="orb" role="button" tabindex="0">
       <div class="orbGlow"></div>
     </div>
     <h1>FIGO SPACE</h1>
@@ -313,20 +327,11 @@ video{width:100%;border-radius:13px;background:#000;max-height:230px;object-fit:
   </div>
 
   <div class="controls">
-
     <div id="plusMenu">
-      <button class="plus-option" id="thinkingToggle">
-        🧠 <span>Myślenie: OFF</span>
-      </button>
-      <button class="plus-option" id="searchToggle">
-        🌐 <span>Szukanie: OFF</span>
-      </button>
-      <button class="plus-option" id="galleryBtn">
-        🖼️ <span>Zdjęcie z galerii</span>
-      </button>
-      <button class="plus-option" id="fileBtn">
-        📎 <span>Dodaj plik do analizy</span>
-      </button>
+      <button class="plus-option" id="thinkingToggle">🧠 <span>Myślenie: OFF</span></button>
+      <button class="plus-option" id="searchToggle">🌐 <span>Szukanie: OFF</span></button>
+      <button class="plus-option" id="galleryBtn">🖼️ <span>Zdjęcie z galerii</span></button>
+      <button class="plus-option" id="fileBtn">📎 <span>Dodaj plik do analizy</span></button>
     </div>
 
     <input id="galleryInput" type="file" accept="image/*" hidden>
@@ -349,10 +354,10 @@ video{width:100%;border-radius:13px;background:#000;max-height:230px;object-fit:
     </div>
 
     <div class="composer">
-      <button id="plusBtn" aria-label="Funkcje">＋</button>
+      <button id="plusBtn">＋</button>
       <input id="input" placeholder="Zapytaj Figo" autocomplete="off">
-      <button id="mic" aria-label="Mikrofon">🎙</button>
-      <button id="send" aria-label="Wyślij">➤</button>
+      <button id="mic">🎙</button>
+      <button id="send">➤</button>
     </div>
 
     <div class="actions">
@@ -361,17 +366,6 @@ video{width:100%;border-radius:13px;background:#000;max-height:230px;object-fit:
       <button id="newChatInline">＋ Nowy czat</button>
     </div>
 
-    <div id="cameraBox" class="panel">
-      <div class="paneltitle">◈ SYSTEM WIZYJNY</div>
-      <video id="video" autoplay playsinline muted></video>
-      <div id="cameraStatus">Kamera wyłączona</div>
-      <div class="actions">
-        <button id="capture">Zrób zdjęcie</button>
-        <button id="stopCamera">Wyłącz</button>
-        <button id="usePhoto">Dodaj zdjęcie</button>
-      </div>
-      <img id="preview" alt="Podgląd zdjęcia">
-    </div>
     <div class="note">FIGO SPACE • AI CORE</div>
   </div>
 </main>
@@ -380,11 +374,15 @@ video{width:100%;border-radius:13px;background:#000;max-height:230px;object-fit:
 const $=id=>document.getElementById(id);
 const chat=$("chat"),input=$("input");
 
+let supabase=null;
+let currentUser=null;
 let chats=[],activeId=null,busy=false,voiceOn=true;
-let stream=null,pendingImage=null,recorder=null,audioChunks=[],micStream=null;
+let pendingImage=null,recorder=null,audioChunks=[],micStream=null;
 let webSearch=false,thinkingMode=false,availableVoices=[];
 let attachedFileText="",attachedFileName="";
 let liveStream=null,latestLiveFrame=null;
+let authMode="login";
+let saveTimer=null;
 
 const STORAGE_KEY="figo_chats_v3";
 const SETTINGS_KEY="figo_personal_settings_v1";
@@ -392,108 +390,415 @@ const SETTINGS_KEY="figo_personal_settings_v1";
 const defaults={gender:"any",voiceURI:"",pitch:1,rate:1,theme:"black"};
 let settings={...defaults};
 
-function makeId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
-function currentChat(){return chats.find(c=>c.id===activeId)}
+function makeId(){
+  return crypto.randomUUID
+    ?crypto.randomUUID()
+    :Date.now().toString(36)+Math.random().toString(36).slice(2);
+}
+
+function currentChat(){
+  return chats.find(c=>c.id===activeId);
+}
+
+function cleanMessages(messages){
+  return messages.map(m=>{
+    let content=m.content;
+
+    if(Array.isArray(content)){
+      content=content
+        .filter(p=>p.type==="text")
+        .map(p=>p.text)
+        .join(" ")+" [zdjęcie]";
+    }
+
+    return {
+      role:m.role,
+      content:String(content||"").slice(0,12000)
+    };
+  }).slice(-30);
+}
 
 function saveChats(){
   try{
     const safe=chats.slice(0,30).map(c=>({
-      id:c.id,title:c.title,
-      messages:c.messages.slice(-30).map(m=>({
-        role:m.role,
-        content:Array.isArray(m.content)
-          ?m.content.filter(p=>p.type==="text").map(p=>p.text).join(" ")+" [zdjęcie]"
-          :m.content
-      }))
+      id:c.id,
+      title:c.title,
+      messages:cleanMessages(c.messages)
     }));
+
     localStorage.setItem(STORAGE_KEY,JSON.stringify(safe));
-  }catch(e){console.warn("Historia nie została zapisana",e)}
-}
-
-function loadChats(){
-  try{
-    const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");
-    if(Array.isArray(saved))chats=saved.filter(c=>c&&c.id&&Array.isArray(c.messages));
-  }catch(e){chats=[]}
-  if(!chats.length)createChat(false);
-  else activeId=chats[0].id;
-  renderAll();
-}
-
-function createChat(save=true){
-  const c={id:makeId(),title:"Nowa rozmowa",messages:[]};
-  chats.unshift(c);activeId=c.id;
-  if(save)saveChats();
-  renderAll();closeDrawer();input.focus();
-}
-
-function bubble(role,text){
-  const b=document.createElement("div");
-  b.className="msg "+(role==="user"?"user":"bot");
-  if(role==="assistant"){
-    const t=document.createElement("div");
-    t.className="tag";t.textContent="FIGO";b.appendChild(t);
+  }catch(e){
+    console.warn("Historia lokalna:",e);
   }
-  const p=document.createElement("div");
-  p.textContent=text;
-  b.appendChild(p);chat.appendChild(b);
-  chat.scrollTop=chat.scrollHeight;
+
+  if(!currentUser||!supabase)return;
+
+  clearTimeout(saveTimer);
+
+  saveTimer=setTimeout(async()=>{
+    const userId=currentUser.id;
+
+    try{
+      const rows=chats.slice(0,30).map(c=>({
+        id:c.id,
+        user_id:userId,
+        title:c.title,
+        messages:cleanMessages(c.messages),
+        updated_at:new Date().toISOString()
+      }));
+
+      if(rows.length){
+        const {error}=await supabase
+          .from("figo_chats")
+          .upsert(rows,{onConflict:"id"});
+
+        if(error)throw error;
+      }
+    }catch(error){
+      console.error("FIGO historia:",error);
+    }
+  },500);
+}
+
+async function loadCloudChats(){
+  if(!currentUser)return;
+
+  const userId=currentUser.id;
+
+  const {data,error}=await supabase
+    .from("figo_chats")
+    .select("*")
+    .eq("user_id",userId)
+    .order("updated_at",{ascending:false})
+    .limit(30);
+
+  if(error){
+    console.error(error);
+    alert("Nie udało się pobrać historii z konta.");
+    return;
+  }
+
+  if(currentUser?.id!==userId)return;
+
+  chats=(data||[]).map(row=>({
+    id:row.id,
+    title:row.title||"Nowa rozmowa",
+    messages:Array.isArray(row.messages)?row.messages:[]
+  }));
+
+  if(!chats.length){
+    createChat(false);
+    return;
+  }
+
+  activeId=chats[0].id;
+  renderAll();
+  saveLocalOnly();
+}
+
+function saveLocalOnly(){
+  try{
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(chats.slice(0,30))
+    );
+  }catch(e){}
 }
 
 function renderChat(){
   chat.innerHTML="";
   const c=currentChat();
+
   $("currentTitle").textContent=c?c.title:"Nowa rozmowa";
+
   if(!c||!c.messages.length){
     bubble("assistant","System aktywny. Witaj! Jak mogę Ci pomóc?");
     return;
   }
+
   c.messages.forEach(m=>{
     let text=m.content;
+
     if(Array.isArray(text)){
       const t=text.find(p=>p.type==="text");
       text=(t?.text||"")+" 📷";
     }
+
     bubble(m.role==="user"?"user":"assistant",text);
   });
 }
 
 function renderChatList(){
-  const list=$("chatList");list.innerHTML="";
+  const list=$("chatList");
+  list.innerHTML="";
+
   chats.forEach(c=>{
     const b=document.createElement("button");
     b.className="chat-item"+(c.id===activeId?" active":"");
     b.textContent="◈ "+c.title;
-    b.onclick=()=>{activeId=c.id;renderAll();closeDrawer()};
+    b.onclick=()=>{
+      activeId=c.id;
+      renderAll();
+      closeDrawer();
+    };
     list.appendChild(b);
   });
 }
-function renderAll(){renderChat();renderChatList()}
+
+function renderAll(){
+  renderChat();
+  renderChatList();
+}
+
+function bubble(role,text){
+  const b=document.createElement("div");
+  b.className="msg "+(role==="user"?"user":"bot");
+
+  if(role==="assistant"){
+    const t=document.createElement("div");
+    t.className="tag";
+    t.textContent="FIGO";
+    b.appendChild(t);
+  }
+
+  const p=document.createElement("div");
+  p.textContent=text;
+  b.appendChild(p);
+
+  chat.appendChild(b);
+  chat.scrollTop=chat.scrollHeight;
+}
+
+function createChat(save=true){
+  if(!currentUser){
+    openAccount();
+    return;
+  }
+
+  const c={
+    id:makeId(),
+    title:"Nowa rozmowa",
+    messages:[]
+  };
+
+  chats.unshift(c);
+  activeId=c.id;
+
+  if(save)saveChats();
+
+  renderAll();
+  closeDrawer();
+  input.focus();
+}
 
 function updateTitle(c,text){
   if(c.title!=="Nowa rozmowa")return;
+
   c.title=text.replace(/\s+/g," ").slice(0,35)||"Nowa rozmowa";
-  $("currentTitle").textContent=c.title;renderChatList();
+  $("currentTitle").textContent=c.title;
+  renderChatList();
 }
 
+/* SUPABASE */
+
+async function initializeSupabase(){
+  try{
+    const response=await fetch("/api/config",{cache:"no-store"});
+    const config=await response.json();
+
+    if(!response.ok)throw Error(config.error||"Błąd konfiguracji.");
+
+    if(!window.supabase?.createClient){
+      throw Error("Nie udało się załadować biblioteki Supabase.");
+    }
+
+    supabase=window.supabase.createClient(
+      config.supabaseUrl,
+      config.supabaseKey
+    );
+
+    const {data}=await supabase.auth.getSession();
+
+    if(data.session){
+      await onSignedIn(data.session.user);
+    }else{
+      showLoggedOut();
+      openAccount();
+    }
+
+    supabase.auth.onAuthStateChange((event,session)=>{
+      if(event==="SIGNED_IN"&&session){
+        onSignedIn(session.user);
+      }
+
+      if(event==="SIGNED_OUT"){
+        currentUser=null;
+        chats=[];
+        activeId=null;
+        renderAll();
+        showLoggedOut();
+        openAccount();
+      }
+    });
+
+  }catch(error){
+    console.error("FIGO Supabase:",error);
+    $("authMessage").textContent=error.message;
+    openAccount();
+  }
+}
+
+async function onSignedIn(user){
+  if(currentUser?.id===user.id)return;
+
+  currentUser=user;
+  showLoggedIn(user);
+
+  await loadCloudChats();
+}
+
+function showLoggedOut(){
+  $("loggedOut").style.display="block";
+  $("loggedIn").style.display="none";
+}
+
+function showLoggedIn(user){
+  $("loggedOut").style.display="none";
+  $("loggedIn").style.display="block";
+  $("accountEmail").textContent=user.email||"Zalogowano";
+  $("profileName").value=localStorage.getItem("figo_profile_name")||"";
+}
+
+function openAccount(){
+  $("accountModal").classList.add("show");
+
+  if(currentUser){
+    showLoggedIn(currentUser);
+  }else{
+    showLoggedOut();
+  }
+}
+
+$("loginTab").onclick=()=>{
+  authMode="login";
+  $("loginTab").classList.add("selected");
+  $("registerTab").classList.remove("selected");
+  $("authSubmit").textContent="Zaloguj się";
+  $("authMessage").textContent="";
+  $("authPassword").autocomplete="current-password";
+};
+
+$("registerTab").onclick=()=>{
+  authMode="register";
+  $("registerTab").classList.add("selected");
+  $("loginTab").classList.remove("selected");
+  $("authSubmit").textContent="Utwórz konto";
+  $("authMessage").textContent="";
+  $("authPassword").autocomplete="new-password";
+};
+
+$("authSubmit").onclick=async()=>{
+  if(!supabase){
+    $("authMessage").textContent="Supabase nie jest jeszcze gotowy.";
+    return;
+  }
+
+  const email=$("authEmail").value.trim();
+  const password=$("authPassword").value;
+
+  if(!email||!password){
+    $("authMessage").textContent="Wpisz e-mail i hasło.";
+    return;
+  }
+
+  if(password.length<6){
+    $("authMessage").textContent="Hasło musi mieć minimum 6 znaków.";
+    return;
+  }
+
+  $("authSubmit").disabled=true;
+  $("authMessage").textContent="Łączenie z kontem...";
+
+  try{
+    if(authMode==="register"){
+      const {data,error}=await supabase.auth.signUp({
+        email,
+        password
+      });
+
+      if(error)throw error;
+
+      if(data.session){
+        await onSignedIn(data.user);
+        $("accountModal").classList.remove("show");
+      }else{
+        $("authMessage").textContent=
+          "Konto utworzone. Sprawdź pocztę i kliknij link potwierdzający rejestrację.";
+      }
+    }else{
+      const {data,error}=await supabase.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if(error)throw error;
+
+      await onSignedIn(data.user);
+      $("accountModal").classList.remove("show");
+    }
+  }catch(error){
+    $("authMessage").textContent=error.message||"Wystąpił błąd.";
+  }finally{
+    $("authSubmit").disabled=false;
+  }
+};
+
+$("logoutBtn").onclick=async()=>{
+  if(!supabase)return;
+
+  const {error}=await supabase.auth.signOut();
+
+  if(error){
+    $("profileMessage").textContent=error.message;
+  }
+};
+
+$("saveAccount").onclick=()=>{
+  const name=$("profileName").value.trim().slice(0,40);
+
+  localStorage.setItem("figo_profile_name",name);
+  $("profileMessage").textContent="Nazwa została zapisana.";
+};
+
 /* USTAWIENIA */
+
 function loadSettings(){
   try{
     const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||"{}");
     settings={...defaults,...saved};
-  }catch(e){settings={...defaults}}
+  }catch(e){
+    settings={...defaults};
+  }
+
   applyTheme();
 }
+
 function saveSettings(){
   localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings));
 }
+
 function applyTheme(){
   const themes={
     black:{glow:"rgba(35,120,210,.16)"},
     blue:{glow:"rgba(30,110,255,.25)"},
     violet:{glow:"rgba(120,75,210,.22)"}
   };
-  document.documentElement.style.setProperty("--glow",(themes[settings.theme]||themes.black).glow);
+
+  document.documentElement.style.setProperty(
+    "--glow",
+    (themes[settings.theme]||themes.black).glow
+  );
+
   document.querySelectorAll(".color-choice").forEach(b=>{
     b.classList.toggle("selected",b.dataset.theme===settings.theme);
   });
@@ -501,73 +806,117 @@ function applyTheme(){
 
 function loadVoices(){
   if(!("speechSynthesis"in window))return;
+
   availableVoices=window.speechSynthesis.getVoices();
+
   const select=$("voiceSelect");
   const old=settings.voiceURI;
+
   select.innerHTML='<option value="">Automatyczny wybór</option>';
-  const polish=availableVoices.filter(v=>v.lang&&v.lang.toLowerCase().startsWith("pl"));
+
+  const polish=availableVoices.filter(v=>
+    v.lang&&v.lang.toLowerCase().startsWith("pl")
+  );
+
   const list=polish.length?polish:availableVoices;
+
   list.forEach(v=>{
     const option=document.createElement("option");
     option.value=v.voiceURI;
     option.textContent=v.name+" ("+v.lang+")";
     select.appendChild(option);
   });
+
   select.value=old;
 }
+
 if("speechSynthesis"in window){
   loadVoices();
   window.speechSynthesis.onvoiceschanged=loadVoices;
 }
+
 function voiceGenderMatch(v,gender){
   const name=(v.name||"").toLowerCase();
+
   if(gender==="any")return true;
+
   const female=/female|woman|zira|samantha|karen|susan|ewa|zosia|maja/.test(name);
   const male=/male|man|david|mark|daniel|adam|jan/.test(name);
+
   return gender==="female"?female:male;
 }
+
 function chooseVoice(){
   if(!availableVoices.length)return null;
+
   if(settings.voiceURI){
     const exact=availableVoices.find(v=>v.voiceURI===settings.voiceURI);
     if(exact)return exact;
   }
-  let candidates=availableVoices.filter(v=>v.lang&&v.lang.toLowerCase().startsWith("pl"));
+
+  let candidates=availableVoices.filter(v=>
+    v.lang&&v.lang.toLowerCase().startsWith("pl")
+  );
+
   if(!candidates.length)candidates=availableVoices;
-  const matched=candidates.filter(v=>voiceGenderMatch(v,settings.gender));
+
+  const matched=candidates.filter(v=>
+    voiceGenderMatch(v,settings.gender)
+  );
+
   if(matched.length)candidates=matched;
+
   return candidates.find(v=>/natural|enhanced|premium/i.test(v.name))||candidates[0]||null;
 }
+
 function speak(text){
   if(!voiceOn||!("speechSynthesis"in window))return;
+
   window.speechSynthesis.cancel();
+
   const u=new SpeechSynthesisUtterance(text);
   u.lang="pl-PL";
   u.rate=Number(settings.rate)||1;
   u.pitch=Number(settings.pitch)||1;
+
   const v=chooseVoice();
-  if(v){u.voice=v;u.lang=v.lang||"pl-PL"}
+
+  if(v){
+    u.voice=v;
+    u.lang=v.lang||"pl-PL";
+  }
+
   window.speechSynthesis.speak(u);
 }
+
 function openModify(){
   loadVoices();
+
   $("voiceGender").value=settings.gender;
   $("voiceSelect").value=settings.voiceURI;
   $("voicePitch").value=settings.pitch;
   $("voiceRate").value=settings.rate;
+
   updateRangeLabels();
   $("modifyModal").classList.add("show");
 }
+
 function updateRangeLabels(){
   const p=Number($("voicePitch").value);
   $("pitchValue").textContent=p<.9?"Niski":p>1.15?"Wysoki":"Naturalny";
+
   const r=Number($("voiceRate").value);
   $("rateValue").textContent=r<.9?"Wolno":r>1.08?"Szybko":"Normalnie";
 }
+
 $("orb").onclick=openModify;
 $("orb").onkeydown=e=>{
-  if(e.key==="Enter"||e.key===" "){e.preventDefault();openModify()}
+  if(e.key==="Enter"||e.key===" "){
+    e.preventDefault();
+    openModify();
+  }
 };
+
 $("closeModify").onclick=()=>$("modifyModal").classList.remove("show");
 $("voicePitch").oninput=updateRangeLabels;
 $("voiceRate").oninput=updateRangeLabels;
@@ -578,6 +927,7 @@ document.querySelectorAll(".color-choice").forEach(b=>{
     applyTheme();
   };
 });
+
 $("testVoice").onclick=()=>{
   settings.gender=$("voiceGender").value;
   settings.voiceURI=$("voiceSelect").value;
@@ -585,46 +935,63 @@ $("testVoice").onclick=()=>{
   settings.rate=Number($("voiceRate").value);
   speak("Cześć. Jestem FIGO. Jak mogę Ci dzisiaj pomóc?");
 };
+
 $("saveSettings").onclick=()=>{
   settings.gender=$("voiceGender").value;
   settings.voiceURI=$("voiceSelect").value;
   settings.pitch=Number($("voicePitch").value);
   settings.rate=Number($("voiceRate").value);
-  saveSettings();applyTheme();
+
+  saveSettings();
+  applyTheme();
+
   $("modifyModal").classList.remove("show");
 };
+
 $("resetSettings").onclick=()=>{
   settings={...defaults};
-  saveSettings();applyTheme();openModify();
+  saveSettings();
+  applyTheme();
+  openModify();
 };
 
 /* MENU PLUS */
+
 $("plusBtn").onclick=()=>{
   $("plusMenu").classList.toggle("show");
 };
+
 $("thinkingToggle").onclick=()=>{
   thinkingMode=!thinkingMode;
   $("thinkingToggle").classList.toggle("active",thinkingMode);
-  $("thinkingToggle").querySelector("span").textContent="Myślenie: "+(thinkingMode?"ON":"OFF");
+  $("thinkingToggle").querySelector("span").textContent=
+    "Myślenie: "+(thinkingMode?"ON":"OFF");
 };
+
 $("searchToggle").onclick=()=>{
   webSearch=!webSearch;
   $("searchToggle").classList.toggle("active",webSearch);
-  $("searchToggle").querySelector("span").textContent="Szukanie: "+(webSearch?"ON":"OFF");
+  $("searchToggle").querySelector("span").textContent=
+    "Szukanie: "+(webSearch?"ON":"OFF");
 };
+
 $("galleryBtn").onclick=()=>{
   $("plusMenu").classList.remove("show");
   $("galleryInput").click();
 };
+
 $("fileBtn").onclick=()=>{
   $("plusMenu").classList.remove("show");
   $("fileInput").click();
 };
 
+/* ZAŁĄCZNIKI */
+
 function showAttachment(){
   $("attachment").style.display="flex";
   $("attachmentName").textContent=attachedFileName;
   $("attachmentImage").style.display=pendingImage?"inline-block":"none";
+
   if(pendingImage)$("attachmentImage").src=pendingImage;
 }
 
@@ -640,19 +1007,25 @@ async function readImage(file){
 $("galleryInput").onchange=async e=>{
   const file=e.target.files[0];
   if(!file)return;
+
   try{
     if(!file.type.startsWith("image/"))throw Error("Wybierz zdjęcie.");
+
     pendingImage=await readImage(file);
     attachedFileText="";
     attachedFileName=file.name;
     showAttachment();
-  }catch(err){alert(err.message)}
+  }catch(err){
+    alert(err.message);
+  }
+
   e.target.value="";
 };
 
 $("fileInput").onchange=async e=>{
   const file=e.target.files[0];
   if(!file)return;
+
   try{
     if(file.type.startsWith("image/")){
       pendingImage=await readImage(file);
@@ -661,11 +1034,15 @@ $("fileInput").onchange=async e=>{
       attachedFileText=await file.text();
       pendingImage=null;
     }else{
-      throw Error("Obsługiwane są zdjęcia i pliki TXT, MD, CSV, JSON oraz LOG.");
+      throw Error("Obsługiwane są zdjęcia i pliki TXT, MD, CSV oraz JSON.");
     }
+
     attachedFileName=file.name;
     showAttachment();
-  }catch(err){alert(err.message)}
+  }catch(err){
+    alert(err.message);
+  }
+
   e.target.value="";
 };
 
@@ -678,10 +1055,19 @@ $("removeAttachment").onclick=()=>{
 };
 
 /* CZAT */
+
 async function ask(){
+  if(!currentUser){
+    openAccount();
+    return;
+  }
+
   const text=input.value.trim();
+
   if((!text&&!pendingImage&&!attachedFileText)||busy)return;
-  const c=currentChat();if(!c)return;
+
+  const c=currentChat();
+  if(!c)return;
 
   const image=pendingImage;
   let messageText=text;
@@ -689,7 +1075,7 @@ async function ask(){
   if(attachedFileText){
     messageText+=(messageText?"\n\n":"")+
       "Zawartość pliku "+attachedFileName+":\n"+
-      attachedFileText;
+      attachedFileText.slice(0,30000);
   }
 
   if(image&&!messageText){
@@ -702,8 +1088,13 @@ async function ask(){
   ]:messageText;
 
   c.messages.push({role:"user",content});
+
   updateTitle(c,messageText||"Załącznik");
-  bubble("user",image?"📷 "+messageText:messageText||"📎 "+attachedFileName);
+
+  bubble(
+    "user",
+    image?"📷 "+messageText:messageText||"📎 "+attachedFileName
+  );
 
   input.value="";
   pendingImage=null;
@@ -713,6 +1104,7 @@ async function ask(){
   $("attachmentImage").src="";
 
   saveChats();
+
   busy=true;
   $("send").disabled=true;
   $("orb").style.animationDuration=".7s";
@@ -723,24 +1115,41 @@ async function ask(){
   chat.appendChild(wait);
 
   try{
+    const {data:sessionData}=await supabase.auth.getSession();
+    const token=sessionData.session?.access_token;
+
+    if(!token)throw Error("Sesja wygasła. Zaloguj się ponownie.");
+
     const r=await fetch("/api/chat",{
       method:"POST",
-      headers:{"Content-Type":"application/json"},
+      headers:{
+        "Content-Type":"application/json",
+        "Authorization":"Bearer "+token
+      },
       body:JSON.stringify({
         messages:c.messages.slice(-8),
         webSearch,
         thinking:thinkingMode
       })
     });
+
     const d=await r.json();
+
     wait.remove();
+
     if(!r.ok)throw Error(d.error||"Błąd połączenia");
 
     const answer=d.answer||"Brak odpowiedzi.";
-    c.messages.push({role:"assistant",content:answer});
+
+    c.messages.push({
+      role:"assistant",
+      content:answer
+    });
+
     bubble("assistant",answer);
     saveChats();
     speak(answer);
+
   }catch(e){
     wait.remove();
     bubble("assistant","Błąd: "+e.message);
@@ -750,96 +1159,162 @@ async function ask(){
     $("orb").style.animationDuration="5s";
   }
 }
+
 $("send").onclick=ask;
+
 input.addEventListener("keydown",e=>{
-  if(e.key==="Enter"){e.preventDefault();ask()}
+  if(e.key==="Enter"){
+    e.preventDefault();
+    ask();
+  }
 });
+
 $("newChatInline").onclick=()=>createChat();
 
 /* MIKROFON */
+
 function blobToBase64(blob){
   return new Promise((resolve,reject)=>{
     const reader=new FileReader();
-    reader.onload=()=>resolve(String(reader.result).split(",")[1]||"");
-    reader.onerror=()=>reject(new Error("Nie udało się odczytać nagrania."));
+
+    reader.onload=()=>resolve(
+      String(reader.result).split(",")[1]||""
+    );
+
+    reader.onerror=()=>reject(
+      new Error("Nie udało się odczytać nagrania.")
+    );
+
     reader.readAsDataURL(blob);
   });
 }
+
 $("mic").onclick=async()=>{
   if(recorder&&recorder.state==="recording"){
     recorder.stop();
     $("mic").textContent="⌛";
     return;
   }
+
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){
-    alert("Nagrywanie nie jest dostępne. Otwórz FIGO w Safari przez HTTPS.");
+    alert("Nagrywanie wymaga Safari przez HTTPS.");
     return;
   }
+
   try{
     micStream=await navigator.mediaDevices.getUserMedia({audio:true});
     audioChunks=[];
+
     let mimeType="";
+
     for(const type of ["audio/mp4","audio/webm;codecs=opus","audio/webm"]){
-      if(MediaRecorder.isTypeSupported(type)){mimeType=type;break}
+      if(MediaRecorder.isTypeSupported(type)){
+        mimeType=type;
+        break;
+      }
     }
-    recorder=mimeType?new MediaRecorder(micStream,{mimeType}):new MediaRecorder(micStream);
-    recorder.ondataavailable=e=>{if(e.data.size)audioChunks.push(e.data)};
+
+    recorder=mimeType
+      ?new MediaRecorder(micStream,{mimeType})
+      :new MediaRecorder(micStream);
+
+    recorder.ondataavailable=e=>{
+      if(e.data.size)audioChunks.push(e.data);
+    };
+
     recorder.onstop=async()=>{
       micStream?.getTracks().forEach(t=>t.stop());
       micStream=null;
-      const blob=new Blob(audioChunks,{type:recorder.mimeType||"audio/mp4"});
+
+      const blob=new Blob(audioChunks,{
+        type:recorder.mimeType||"audio/mp4"
+      });
+
       try{
         const base64=await blobToBase64(blob);
+
         const response=await fetch("/api/transcribe",{
           method:"POST",
           headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({audio:base64,mimeType:blob.type||"audio/mp4"})
+          body:JSON.stringify({
+            audio:base64,
+            mimeType:blob.type||"audio/mp4"
+          })
         });
+
         const data=await response.json();
+
         if(!response.ok)throw Error(data.error||"Błąd transkrypcji");
+
         const recognized=(data.text||"").trim();
-        if(recognized)input.value=input.value.trim()?input.value.trim()+" "+recognized:recognized;
-        else alert("Nie udało się rozpoznać mowy.");
-      }catch(error){alert("Mikrofon FIGO: "+error.message)}
+
+        if(recognized){
+          input.value=input.value.trim()
+            ?input.value.trim()+" "+recognized
+            :recognized;
+        }else{
+          alert("Nie udało się rozpoznać mowy.");
+        }
+
+      }catch(error){
+        alert("Mikrofon FIGO: "+error.message);
+      }
+
       $("mic").textContent="🎙";
       $("mic").classList.remove("listening");
       input.focus();
     };
+
     recorder.start();
+
     $("mic").textContent="■";
     $("mic").classList.add("listening");
+
   }catch(error){
     micStream?.getTracks().forEach(t=>t.stop());
     micStream=null;
+
     $("mic").textContent="🎙";
     $("mic").classList.remove("listening");
+
     alert("Nie można uruchomić mikrofonu. Sprawdź uprawnienia Safari.");
   }
 };
 
 /* GŁOS */
+
 $("voice").onclick=()=>{
   voiceOn=!voiceOn;
+
   $("voice").textContent=voiceOn?"◖ Głos ON":"◖ Głos OFF";
   $("voice").classList.toggle("off",!voiceOn);
-  if(!voiceOn&&"speechSynthesis"in window)window.speechSynthesis.cancel();
+
+  if(!voiceOn&&"speechSynthesis"in window){
+    window.speechSynthesis.cancel();
+  }
 };
 
 /* KAMERA LIVE */
+
 $("cameraBtn").onclick=()=>{
   $("livePanel").classList.toggle("show");
 };
+
 $("liveCameraBtn").onclick=async()=>{
   if(liveStream)return;
+
   try{
     liveStream=await navigator.mediaDevices.getUserMedia({
       video:{facingMode:{ideal:"environment"}},
       audio:false
     });
+
     $("liveVideo").srcObject=liveStream;
     $("liveIndicator").textContent="● FIGO LIVE — KAMERA AKTYWNA";
     $("liveCameraBtn").textContent="Kamera aktywna";
+
     updateLiveFrame();
+
   }catch(e){
     liveStream=null;
     $("liveIndicator").textContent="Nie udało się uruchomić kamery. Sprawdź uprawnienia Safari.";
@@ -848,122 +1323,82 @@ $("liveCameraBtn").onclick=async()=>{
 
 function updateLiveFrame(){
   if(!liveStream)return;
+
   const video=$("liveVideo");
+
   if(video.videoWidth){
     const canvas=document.createElement("canvas");
     const scale=Math.min(1,1024/video.videoWidth);
+
     canvas.width=Math.round(video.videoWidth*scale);
     canvas.height=Math.round(video.videoHeight*scale);
-    canvas.getContext("2d").drawImage(video,0,0,canvas.width,canvas.height);
+
+    canvas.getContext("2d").drawImage(
+      video,0,0,canvas.width,canvas.height
+    );
+
     latestLiveFrame=canvas.toDataURL("image/jpeg",.7);
   }
+
   setTimeout(updateLiveFrame,2500);
 }
 
 function stopLiveCamera(){
-  if(liveStream)liveStream.getTracks().forEach(t=>t.stop());
+  if(liveStream){
+    liveStream.getTracks().forEach(t=>t.stop());
+  }
+
   liveStream=null;
   latestLiveFrame=null;
   $("liveVideo").srcObject=null;
   $("liveIndicator").textContent="Kamera wyłączona";
   $("liveCameraBtn").textContent="Włącz kamerę";
 }
+
 $("liveStopBtn").onclick=stopLiveCamera;
 
 const normalAsk=ask;
+
 ask=async()=>{
   if(liveStream&&latestLiveFrame&&!pendingImage){
     pendingImage=latestLiveFrame;
     attachedFileName="Obraz z kamery FIGO LIVE";
   }
+
   return normalAsk();
 };
 
-/* STARA KAMERA ZDJĘCIOWA */
-async function startCamera(){
-  if(!navigator.mediaDevices?.getUserMedia){
-    $("cameraStatus").textContent="Ta przeglądarka nie obsługuje kamery.";
-    return;
-  }
-  try{
-    stream=await navigator.mediaDevices.getUserMedia({
-      video:{facingMode:{ideal:"environment"}},audio:false
-    });
-    $("video").srcObject=stream;
-    $("cameraStatus").textContent="Kamera aktywna";
-    $("cameraBtn").textContent="◎ Kamera LIVE";
-  }catch(e){
-    $("cameraStatus").textContent="Nie udało się uruchomić kamery.";
-    stream=null;
-  }
-}
-function stopCamera(){
-  if(stream)stream.getTracks().forEach(t=>t.stop());
-  stream=null;
-  $("video").srcObject=null;
-  $("cameraBox").style.display="none";
-  $("cameraStatus").textContent="Kamera wyłączona";
-}
-$("capture").onclick=()=>{
-  const v=$("video");
-  if(!stream||!v.videoWidth){
-    $("cameraStatus").textContent="Najpierw włącz kamerę.";
-    return;
-  }
-  const canvas=document.createElement("canvas");
-  const scale=Math.min(1,1024/v.videoWidth);
-  canvas.width=Math.round(v.videoWidth*scale);
-  canvas.height=Math.round(v.videoHeight*scale);
-  canvas.getContext("2d").drawImage(v,0,0,canvas.width,canvas.height);
-  pendingImage=canvas.toDataURL("image/jpeg",.72);
-  attachedFileName="Zdjęcie z kamery";
-  $("preview").src=pendingImage;
-  $("preview").style.display="block";
-  $("cameraStatus").textContent="Zdjęcie gotowe.";
-};
-$("usePhoto").onclick=()=>{
-  if(!pendingImage){
-    $("cameraStatus").textContent="Najpierw zrób zdjęcie.";
-    return;
-  }
-  stopCamera();
-  showAttachment();
-  input.focus();
-};
-$("stopCamera").onclick=stopCamera;
-
 /* HISTORIA I MENU */
+
 function openDrawer(){
   $("drawer").classList.add("open");
   $("overlay").classList.add("show");
 }
+
 function closeDrawer(){
   $("drawer").classList.remove("open");
   $("overlay").classList.remove("show");
 }
+
 $("menuBtn").onclick=openDrawer;
 $("closeMenu").onclick=closeDrawer;
 $("overlay").onclick=closeDrawer;
+
 $("newChat").onclick=()=>createChat();
 
-/* PROFIL */
-function openAccount(){
-  $("profileName").value=localStorage.getItem("figo_profile_name")||"";
-  $("accountModal").classList.add("show");
-  closeDrawer();
-}
 $("accountBtn").onclick=openAccount;
-$("drawerAccount").onclick=openAccount;
-$("closeAccount").onclick=()=>$("accountModal").classList.remove("show");
-$("saveAccount").onclick=()=>{
-  try{
-    localStorage.setItem("figo_profile_name",$("profileName").value.trim().slice(0,40));
-  }catch(e){}
+
+$("drawerAccount").onclick=()=>{
+  openAccount();
+  closeDrawer();
+};
+
+$("closeAccount").onclick=()=>{
   $("accountModal").classList.remove("show");
 };
 
 loadSettings();
-loadChats();
+initializeSupabase();
 </script>
 </body>
 </html>
