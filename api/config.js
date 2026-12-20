@@ -5,17 +5,17 @@ export default function handler(req, res) {
     return res.status(405).json({ error: "Użyj metody GET." });
   }
 
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_ANON_KEY;
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const supabaseKey = process.env.SUPABASE_ANON_KEY;
 
-  if (!url || !key) {
+  if (!supabaseUrl || !supabaseKey) {
     return res.status(500).json({
       error: "Brak konfiguracji Supabase w Vercel."
     });
   }
 
   return res.status(200).json({
-    supabaseUrl: url,
-    supabaseKey: key
+    supabaseUrl,
+    supabaseKey
   });
 }
