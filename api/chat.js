@@ -1,15 +1,37 @@
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+    return res.status(405).json({ error: "Niedozwolona metoda" });
   }
 
   try {
-    const { messages } = req.body || {};
+    const { messages = [] } = req.body || {};
 
-    if (!Array.isArray(messages)) {
-      return res.status(400).json({ error: "Nieprawidłowe wiadomości." });
+    if (!process.env.OPENROUTER_API_KEY) {
+      return res.status(500).json({ error: "Brak klucza API" });
     }
+
+    const safeMessages = messages
+      .filter(m => ["user", "assistant"].includes(m.role))
+      .slice(-8)
+      .map(m => {
+        if (typeof m.content === "string") {
+          return { role: m.role, content: m.content.slice(0, 3000) };
+        }
+
+        if (m.role === "user" && Array.isArray(m.content)) {
+          const parts = m.content.filter(p =>
+            p.type === "text" ||
+            (p.type === "image_url" &&
+             typeof p.image_url?.url === "string" &&
+             p.image_url.url.startsWith("data:image/"))
+          ).slice(0, 2);
+
+          return { role: m.role, content: parts };
+        }
+
+        return null;
+      }).filter(Boolean);
 
     const response = await fetch(
       "https://openrouter.ai/api/v1/chat/completions",
@@ -18,17 +40,19 @@ export default async function handler(req, res) {
         headers: {
           "Authorization": `Bearer ${process.env.OPENROUTER_API_KEY}`,
           "Content-Type": "application/json",
-          "X-Title": "FIGO AI"
+          "X-Title": "FIGO SPACE"
         },
         body: JSON.stringify({
           model: "openrouter/free",
           messages: [
             {
               role: "system",
-              content: "Jesteś FIGO, osobistym asystentem AI. Mówisz po polsku, naturalnie i konkretnie. Pomagasz użytkownikowi w codziennych zadaniach. Nie udawaj, że wykonałeś czynności, których nie wykonałeś."
+              content: "Jesteś FIGO, inteligentnym polskim asystentem. Mów naturalnie, konkretnie i przyjaźnie. Odpowiadaj raczej krótko. Jeśli użytkownik wysyła zdjęcie, dokładnie opisz to, co rzeczywiście na nim widzisz. Nie wymyślaj szczegółów. Nie twierdź, że wykonujesz czynności, do których nie masz dostępu."
             },
-            ...messages.slice(-20)
-          ]
+            ...safeMessages
+          ],
+          temperature: 0.5,
+          max_tokens: 450
         })
       }
     );
@@ -42,12 +66,10 @@ export default async function handler(req, res) {
     }
 
     return res.status(200).json({
-      answer: data.choices?.[0]?.message?.content || "Brak odpowiedzi."
+      answer: data.choices?.[0]?.message?.content || "Brak odpowiedzi"
     });
 
   } catch (error) {
-    return res.status(500).json({
-      error: "Wystąpił błąd FIGO."
-    });
+    return res.status(500).json({ error: "Błąd FIGO" });
   }
 }
