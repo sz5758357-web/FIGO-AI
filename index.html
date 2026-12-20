@@ -218,6 +218,18 @@ function saveLocalOnly(){
   localStorage.setItem(STORAGE_KEY,JSON.stringify(safeChats));
  }catch(e){console.warn("Błąd zapisu historii:",e)}
 }
+function loadLocalChats(){
+ try{
+  const stored=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");
+  if(Array.isArray(stored)){
+   chats=stored.filter(c=>c&&c.id).map(c=>({
+    id:c.id,title:c.title||"Nowa rozmowa",
+    messages:Array.isArray(c.messages)?c.messages:[]
+   }));
+   activeId=chats[0]?.id||null;
+  }
+ }catch(e){console.warn("Nie udało się odczytać historii:",e)}
+}
 function saveChats(){
  saveLocalOnly();
  if(!currentUser||!supabase)return;
@@ -271,9 +283,9 @@ function renderChatList(){
 }
 function renderAll(){renderChat();renderChatList()}
 function createChat(save=true){
- if(!currentUser){openAccount();return}
  const c={id:makeId(),title:"Nowa rozmowa",messages:[]};
- chats.unshift(c);activeId=c.id;if(save)saveChats();renderAll();closeDrawer();input.focus();
+ chats.unshift(c);activeId=c.id;if(save)saveChats();else saveLocalOnly();
+ renderAll();closeDrawer();input.focus();
 }
 function updateTitle(c,text){
  if(c.title!=="Nowa rozmowa")return;
@@ -295,14 +307,19 @@ async function initializeSupabase(){
   const {data,error}=await supabase.auth.getSession();
   if(error)throw error;
   if(data.session)await onSignedIn(data.session.user);
-  else{showLoggedOut();openAccount()}
+  else showLoggedOut();
+
   supabase.auth.onAuthStateChange((event,session)=>{
    if(event==="SIGNED_IN"&&session)onSignedIn(session.user);
    if(event==="SIGNED_OUT"){
-    currentUser=null;chats=[];activeId=null;renderAll();showLoggedOut();openAccount();
+    currentUser=null;chats=[];activeId=null;loadLocalChats();renderAll();showLoggedOut();
    }
   });
- }catch(e){console.error("Supabase:",e);$("authMessage").textContent="Błąd: "+e.message;openAccount()}
+ }catch(e){
+  console.error("Supabase:",e);
+  $("authMessage").textContent="Błąd połączenia: "+e.message;
+  showLoggedOut();
+ }
 }
 async function onSignedIn(user){
  if(currentUser?.id===user.id)return;
@@ -315,6 +332,7 @@ function showLoggedIn(user){
  $("profileName").value=localStorage.getItem("figo_profile_name")||"";
 }
 function openAccount(){$("accountModal").classList.add("show");currentUser?showLoggedIn(currentUser):showLoggedOut()}
+function closeAccount(){$("accountModal").classList.remove("show")}
 $("loginTab").onclick=()=>{
  authMode="login";$("loginTab").classList.add("selected");$("registerTab").classList.remove("selected");
  $("authSubmit").textContent="Zaloguj się";$("authMessage").textContent="";$("authPassword").autocomplete="current-password";
@@ -324,7 +342,7 @@ $("registerTab").onclick=()=>{
  $("authSubmit").textContent="Utwórz konto";$("authMessage").textContent="";$("authPassword").autocomplete="new-password";
 };
 $("authSubmit").onclick=async()=>{
- if(!supabase){$("authMessage").textContent="Supabase nie jest gotowy.";return}
+ if(!supabase){$("authMessage").textContent="Supabase nie jest gotowy. Sprawdź konfigurację.";return}
  const email=$("authEmail").value.trim(),password=$("authPassword").value;
  if(!email||!password){$("authMessage").textContent="Wpisz e-mail i hasło.";return}
  if(password.length<6){$("authMessage").textContent="Hasło musi mieć minimum 6 znaków.";return}
@@ -332,11 +350,11 @@ $("authSubmit").onclick=async()=>{
  try{
   if(authMode==="register"){
    const {data,error}=await supabase.auth.signUp({email,password});if(error)throw error;
-   if(data.session){await onSignedIn(data.user);$("accountModal").classList.remove("show")}
+   if(data.session){await onSignedIn(data.user);closeAccount()}
    else $("authMessage").textContent="Konto utworzone. Sprawdź pocztę i potwierdź adres e-mail.";
   }else{
    const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;
-   await onSignedIn(data.user);$("accountModal").classList.remove("show");
+   await onSignedIn(data.user);closeAccount();
   }
  }catch(e){$("authMessage").textContent=e.message||"Wystąpił błąd."}
  finally{$("authSubmit").disabled=false}
@@ -349,6 +367,8 @@ $("saveAccount").onclick=()=>{
  localStorage.setItem("figo_profile_name",$("profileName").value.trim().slice(0,40));
  $("profileMessage").textContent="Nazwa zapisana.";
 };
+$("closeAccount").onclick=closeAccount;
+$("accountModal").addEventListener("click",e=>{if(e.target===$("accountModal"))closeAccount()});
 
 /* USTAWIENIA I GŁOS */
 function loadSettings(){
@@ -397,6 +417,7 @@ function openModify(){
 }
 $("orb").onclick=openModify;
 $("closeModify").onclick=()=>$("modifyModal").classList.remove("show");
+$("modifyModal").addEventListener("click",e=>{if(e.target===$("modifyModal"))$("modifyModal").classList.remove("show")});
 document.querySelectorAll(".color-choice").forEach(b=>b.onclick=()=>{settings.theme=b.dataset.theme;applyTheme()});
 $("testVoice").onclick=()=>{
  settings.gender=$("voiceGender").value;settings.voiceURI=$("voiceSelect").value;
@@ -461,7 +482,7 @@ $("removeAttachment").onclick=removeAttachment;
 
 /* WIADOMOŚCI */
 async function sendMessage(){
- if(!currentUser){openAccount();return}
+ if(!currentUser){openAccount();$("authMessage").textContent="Zaloguj się, aby wysyłać wiadomości.";return}
  const text=input.value.trim();
  if((!text&&!pendingImage&&!attachedFileText)||busy)return;
  const c=currentChat();if(!c)return;
@@ -578,10 +599,11 @@ $("overlay").onclick=closeDrawer;
 $("newChat").onclick=()=>createChat();
 $("accountBtn").onclick=openAccount;
 $("drawerAccount").onclick=()=>{openAccount();closeDrawer()};
-$("closeAccount").onclick=()=>{if(currentUser)$("accountModal").classList.remove("show")};
+$("closeAccount").onclick=closeAccount;
 
 /* START */
 loadSettings();
+loadLocalChats();
 renderAll();
 initializeSupabase();
 </script>
