@@ -1,75 +1,144 @@
 
 export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Niedozwolona metoda" });
+    return res.status(405).json({
+      error: "Dozwolone jest tylko POST."
+    });
+  }
+
+  const apiKey = process.env.OPENROUTER_API_KEY;
+
+  if (!apiKey) {
+    return res.status(500).json({
+      error: "Brak klucza OPENROUTER_API_KEY w Vercel."
+    });
   }
 
   try {
-    const { messages = [] } = req.body || {};
+    const { messages } = req.body || {};
 
-    if (!process.env.OPENROUTER_API_KEY) {
-      return res.status(500).json({ error: "Brak klucza API" });
+    if (!Array.isArray(messages) || messages.length === 0) {
+      return res.status(400).json({
+        error: "Nie otrzymałem żadnej wiadomości."
+      });
     }
 
-    const safeMessages = messages
-      .filter(m => ["user", "assistant"].includes(m.role))
-      .slice(-8)
-      .map(m => {
-        if (typeof m.content === "string") {
-          return { role: m.role, content: m.content.slice(0, 3000) };
+    const safeMessages = messages.slice(-12).map((msg) => {
+      if (!["user", "assistant"].includes(msg.role)) {
+        throw new Error("Nieprawidłowa rola wiadomości.");
+      }
+
+      let content = msg.content;
+
+      if (typeof content === "string") {
+        return {
+          role: msg.role,
+          content: content.slice(0, 12000)
+        };
+      }
+
+      if (Array.isArray(content)) {
+        const parts = content.filter((part) => {
+          if (part.type === "text") {
+            return typeof part.text === "string";
+          }
+
+          if (part.type === "image_url") {
+            const url = part.image_url?.url;
+            return typeof url === "string" &&
+              url.startsWith("data:image/");
+          }
+
+          return false;
+        });
+
+        if (!parts.length) {
+          throw new Error("Nieprawidłowa zawartość wiadomości.");
         }
 
-        if (m.role === "user" && Array.isArray(m.content)) {
-          const parts = m.content.filter(p =>
-            p.type === "text" ||
-            (p.type === "image_url" &&
-             typeof p.image_url?.url === "string" &&
-             p.image_url.url.startsWith("data:image/"))
-          ).slice(0, 2);
+        return {
+          role: msg.role,
+          content: parts
+        };
+      }
 
-          return { role: m.role, content: parts };
-        }
-
-        return null;
-      }).filter(Boolean);
+      throw new Error("Nieobsługiwany format wiadomości.");
+    });
 
     const response = await fetch(
       "https://openrouter.ai/api/v1/chat/completions",
       {
         method: "POST",
         headers: {
-          "Authorization": `Bearer ${process.env.OPENROUTER_API_KEY}`,
+          "Authorization": `Bearer ${apiKey}`,
           "Content-Type": "application/json",
-          "X-Title": "FIGO SPACE"
+          "X-Title": "FIGO AI"
         },
         body: JSON.stringify({
           model: "nvidia/nemotron-3.5-super-vl:free",
           messages: [
             {
               role: "system",
-              content: "Jesteś FIGO, inteligentnym polskim asystentem. Mów naturalnie, konkretnie i przyjaźnie. Odpowiadaj raczej krótko. Jeśli użytkownik wysyła zdjęcie, dokładnie opisz to, co rzeczywiście na nim widzisz. Nie wymyślaj szczegółów. Nie twierdź, że wykonujesz czynności, do których nie masz dostępu."
+              content:
+                "Jesteś FIGO, osobistym asystentem AI. " +
+                "Mówisz po polsku, naturalnie, konkretnie i przyjaźnie. " +
+                "Pomagasz w codziennych zadaniach. " +
+                "Jeśli użytkownik prześle zdjęcie, dokładnie je analizujesz. " +
+                "Nie udawaj, że wykonałeś czynności, których nie wykonałeś."
             },
             ...safeMessages
           ],
-          temperature: 0.5,
-          max_tokens: 450
+          max_tokens: 600,
+          temperature: 0.6
         })
       }
     );
 
     const data = await response.json();
 
-    if (!response.ok) {
+    const apiError =
+      data.error ||
+      data.choices?.[0]?.error;
+
+    if (!response.ok || apiError) {
+      const details = apiError?.message || "Nieznany błąd dostawcy.";
+      const code = apiError?.code || response.status;
+      const type = apiError?.metadata?.error_type || "nieznany";
+
+      console.error("FIGO API ERROR:", {
+        status: response.status,
+        code,
+        type,
+        message: details
+      });
+
       return res.status(502).json({
-        error: data.error?.message || "Błąd AI"
+        error:
+          `OpenRouter: ${details} | HTTP: ${response.status}` +
+          ` | Kod: ${code} | Typ: ${type}`
+      });
+    }
+
+    const answer = data.choices?.[0]?.message?.content;
+
+    if (!answer) {
+      return res.status(502).json({
+        error: "Model nie zwrócił odpowiedzi."
       });
     }
 
     return res.status(200).json({
-      answer: data.choices?.[0]?.message?.content || "Brak odpowiedzi"
+      answer,
+      model: data.model || "unknown"
     });
 
   } catch (error) {
-    return res.status(500).json({ error: "Błąd FIGO" });
+    console.error("FIGO SERVER ERROR:", error.message);
+
+    return res.status(500).json({
+      error: error.message || "Wewnętrzny błąd FIGO."
+    });
   }
 }
