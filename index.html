@@ -4,149 +4,232 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#070a12">
-<title>FIGO AI</title>
+<meta name="theme-color" content="#050817">
+<title>FIGO SPACE</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#070a12;color:#fff;font-family:-apple-system,Arial,sans-serif}
-header{height:65px;padding:0 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #202b40}
-.logo{font-size:25px;font-weight:900;letter-spacing:5px;color:#75baff}
-.status{font-size:11px;color:#54d99c}
-main{max-width:650px;margin:auto;padding:16px}
-.hero{text-align:center;padding:24px 0}
-.orb{width:125px;height:125px;border-radius:50%;margin:auto;background:radial-gradient(circle,#8edbff,#2379dc 40%,#101b38 72%);box-shadow:0 0 35px #258aff77;animation:pulse 3s infinite}
-@keyframes pulse{50%{transform:scale(1.07);box-shadow:0 0 60px #258aff99}}
-h1{font-size:26px;margin:17px 0 5px}
-.sub{color:#8193ae;font-size:13px}
-#chat{height:42vh;min-height:230px;overflow-y:auto;padding:10px 0}
-.msg{padding:13px 15px;border-radius:16px;margin:10px 0;max-width:90%;line-height:1.5;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
-.bot{background:#151e30;border:1px solid #263650;margin-right:auto}
-.user{background:#174a83;margin-left:auto}
-.tag{font-size:10px;color:#9bb8dc;margin-bottom:5px}
-.controls{position:sticky;bottom:0;background:#070a12;padding:10px 0 calc(15px + env(safe-area-inset-bottom))}
-.inputrow{display:flex;gap:8px}
-input{flex:1;min-width:0;background:#121b2b;border:1px solid #293953;border-radius:13px;padding:15px;color:white;font-size:16px}
-button{border:0;border-radius:13px;background:#1768c9;color:white;padding:0 16px;font-weight:700}
-.actions{display:flex;gap:8px;margin-top:10px}
-.actions button{flex:1;padding:13px 5px;background:#15243b;border:1px solid #263d5e;font-size:12px}
+body{margin:0;background:#050817;color:#eaf4ff;font-family:-apple-system,Arial,sans-serif;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(#91caff99 1px,transparent 1px),radial-gradient(#438bff66 1px,transparent 1px);background-size:49px 49px,83px 83px;background-position:0 0,20px 30px;opacity:.5;z-index:-1}
+header{height:65px;padding:0 19px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #20365a;background:#080e20e8}
+.logo{font-size:25px;font-weight:900;letter-spacing:5px;color:#75caff;text-shadow:0 0 18px #168cff}
+.status{font-size:10px;color:#57e7b0}
+main{max-width:650px;margin:auto;padding:14px}
+.hero{text-align:center;padding:20px 0 15px}
+.orb{width:135px;height:135px;margin:auto;border-radius:50%;position:relative;background:radial-gradient(circle at 38% 30%,#d4f7ff,#48baff 20%,#1764cb 48%,#07142f 72%);box-shadow:0 0 30px #248aff99,0 0 80px #1264ff44,inset 0 0 20px #bdeaff88;animation:float 3s ease-in-out infinite}
+.orb:after{content:"";position:absolute;inset:-12px;border:1px solid #55bfff66;border-radius:50%;animation:spin 8s linear infinite}
+.orb:before{content:"";position:absolute;inset:-22px;border:1px dashed #3d91ff55;border-radius:50%;animation:spin 15s linear infinite reverse}
+@keyframes float{50%{transform:scale(1.05);filter:brightness(1.25)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+h1{font-size:25px;margin:20px 0 5px;letter-spacing:1px}
+.sub{font-size:12px;color:#829cbd}
+.panel{background:#0b1428dd;border:1px solid #203c62;border-radius:17px;padding:12px;box-shadow:0 0 22px #0a4b9b19}
+.paneltitle{font-size:10px;color:#6faeea;letter-spacing:2px;margin-bottom:8px}
+#chat{height:31vh;min-height:190px;overflow-y:auto;padding:5px 0}
+.msg{padding:12px 14px;border-radius:14px;margin:9px 0;max-width:92%;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.bot{background:#101f3a;border:1px solid #234875;margin-right:auto}
+.user{background:#123d70;border:1px solid #2768a5;margin-left:auto}
+.tag{font-size:9px;color:#7dbaff;letter-spacing:1px;margin-bottom:5px}
+.controls{margin-top:12px}
+.inputrow{display:flex;gap:7px}
+input{width:100%;min-width:0;background:#101b31;border:1px solid #285080;border-radius:12px;padding:14px;color:white;font-size:16px;outline:none}
+button{border:1px solid #2869aa;background:#123d70;color:white;border-radius:12px;padding:12px;font-weight:650}
+button:active{transform:scale(.97)}
+#send{min-width:75px}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:8px}
+.actions button{font-size:11px;background:#0d1d38;padding:12px 3px}
+#cameraBox{display:none;margin-top:12px}
+video{width:100%;border-radius:13px;background:#000;max-height:250px;object-fit:cover}
+#preview{width:100%;border-radius:12px;margin-top:8px;display:none}
+#cameraStatus{font-size:11px;color:#8daed2;margin:8px 0}
+.note{text-align:center;font-size:10px;color:#617eaa;margin:12px}
 button:disabled{opacity:.5}
-#mic.active{background:#a32943}
-.note{text-align:center;color:#60738e;font-size:10px;margin-top:12px}
 </style>
 </head>
 <body>
-<header><div class="logo">FIGO</div><div class="status">● GOTOWY</div></header>
+<header>
+<div class="logo">FIGO</div>
+<div class="status">● SYSTEM ONLINE</div>
+</header>
 <main>
 <section class="hero">
 <div class="orb" id="orb"></div>
-<h1>Witaj, jestem FIGO.</h1>
-<div class="sub">Twój osobisty asystent AI</div>
+<h1>FIGO SPACE</h1>
+<div class="sub">PERSONAL ARTIFICIAL INTELLIGENCE</div>
 </section>
+
+<div class="panel">
+<div class="paneltitle">◈ NEURAL COMMUNICATION</div>
 <div id="chat">
-<div class="msg bot"><div class="tag">FIGO</div>Cześć! Jestem gotowy. W czym mogę Ci pomóc?</div>
+<div class="msg bot"><div class="tag">FIGO</div>System aktywny. Witaj! Jak mogę Ci pomóc?</div>
 </div>
+</div>
+
 <div class="controls">
 <div class="inputrow">
-<input id="input" placeholder="Napisz do FIGO..." autocomplete="off">
-<button id="send">Wyślij</button>
+<input id="input" placeholder="Wydaj polecenie FIGO..." autocomplete="off">
+<button id="send">➤</button>
 </div>
 <div class="actions">
 <button id="mic">🎙 Mikrofon</button>
 <button id="voice">🔊 Głos ON</button>
-<button id="clear">🗑 Wyczyść</button>
+<button id="cameraBtn">📷 Kamera</button>
 </div>
-<div class="note">FIGO AI • TWÓJ OSOBISTY ASYSTENT</div>
+
+<div id="cameraBox" class="panel">
+<div class="paneltitle">◈ SYSTEM WIZYJNY</div>
+<video id="video" autoplay playsinline muted></video>
+<div id="cameraStatus">Kamera wyłączona</div>
+<div class="actions">
+<button id="capture">📸 Zrób zdjęcie</button>
+<button id="stopCamera">Wyłącz kamerę</button>
+<button id="sendPhoto">Wyślij FIGO</button>
+</div>
+<img id="preview">
+</div>
+<div class="note">FIGO SPACE • AI CORE • VOICE INTERFACE</div>
 </div>
 </main>
+
 <script>
-const chat=document.getElementById("chat");
-const input=document.getElementById("input");
-const send=document.getElementById("send");
-const mic=document.getElementById("mic");
-const voice=document.getElementById("voice");
-let history=[];
-let voiceOn=true;
-let busy=false;
-
-try{history=JSON.parse(localStorage.getItem("figo_history")||"[]")}catch(e){}
-
-function save(){localStorage.setItem("figo_history",JSON.stringify(history.slice(-30)))}
+const $=id=>document.getElementById(id);
+const chat=$("chat"),input=$("input");
+let history=[],busy=false,voiceOn=true;
+let stream=null,pendingImage=null;
 
 function bubble(role,text){
-const box=document.createElement("div");
-box.className="msg "+(role==="user"?"user":"bot");
+const b=document.createElement("div");
+b.className="msg "+(role==="user"?"user":"bot");
 if(role==="assistant"){
-const tag=document.createElement("div");
-tag.className="tag";tag.textContent="FIGO";box.appendChild(tag);
+const t=document.createElement("div");
+t.className="tag";t.textContent="FIGO";b.appendChild(t);
 }
-const content=document.createElement("div");
-content.textContent=text;box.appendChild(content);
-chat.appendChild(box);chat.scrollTop=chat.scrollHeight;
+const p=document.createElement("div");
+p.textContent=text;b.appendChild(p);
+chat.appendChild(b);chat.scrollTop=chat.scrollHeight;
+}
+
+function save(){
+try{localStorage.setItem("figo_history",JSON.stringify(history.slice(-12)))}catch(e){}
 }
 
 function speak(text){
 if(!voiceOn||!("speechSynthesis" in window))return;
 speechSynthesis.cancel();
 const u=new SpeechSynthesisUtterance(text);
-u.lang="pl-PL";u.rate=1;
-const v=speechSynthesis.getVoices().find(x=>x.lang.toLowerCase().startsWith("pl"));
-if(v)u.voice=v;
+u.lang="pl-PL";
+u.rate=1.02;
+u.pitch=1.0;
+const voices=speechSynthesis.getVoices();
+const pl=voices.filter(v=>v.lang.toLowerCase().startsWith("pl"));
+const preferred=pl.find(v=>/google|natural|enhanced|premium/i.test(v.name))||pl[0];
+if(preferred)u.voice=preferred;
 speechSynthesis.speak(u);
 }
 
-async function ask(){
-const text=input.value.trim();
-if(!text||busy)return;
-history.push({role:"user",content:text});
-bubble("user",text);input.value="";
-save();busy=true;send.disabled=true;
-const loading=document.createElement("div");
-loading.className="msg bot";loading.textContent="FIGO myśli...";
-chat.appendChild(loading);
+async function ask(image=null){
+const text=input.value.trim() || (image?"Co widzisz na tym zdjęciu?":"");
+if((!text&&!image)||busy)return;
+
+const content=image?[
+{type:"text",text},
+{type:"image_url",image_url:{url:image}}
+]:text;
+
+history.push({role:"user",content});
+bubble("user",image?"📷 "+text:text);
+input.value="";
+save();
+
+busy=true;$("send").disabled=true;
+$("orb").style.animationDuration=".7s";
+const wait=document.createElement("div");
+wait.className="msg bot";wait.textContent="FIGO analizuje...";
+chat.appendChild(wait);
+
 try{
 const r=await fetch("/api/chat",{
 method:"POST",
 headers:{"Content-Type":"application/json"},
-body:JSON.stringify({messages:history.slice(-20)})
+body:JSON.stringify({messages:history.slice(-8)})
 });
-const data=await r.json();
-loading.remove();
-if(!r.ok)throw new Error(data.error||"Błąd połączenia");
-const answer=data.answer||"Brak odpowiedzi";
+const d=await r.json();
+wait.remove();
+if(!r.ok)throw Error(d.error||"Błąd połączenia");
+const answer=d.answer||"Brak odpowiedzi";
 history.push({role:"assistant",content:answer});
-bubble("assistant",answer);save();speak(answer);
+bubble("assistant",answer);
+save();speak(answer);
 }catch(e){
-loading.remove();bubble("assistant","Nie udało się połączyć: "+e.message);
-}finally{busy=false;send.disabled=false;}
+wait.remove();bubble("assistant","Błąd: "+e.message);
+}finally{
+busy=false;$("send").disabled=false;
+$("orb").style.animationDuration="3s";
+}
 }
 
-send.onclick=ask;
+$("send").onclick=()=>ask();
 input.onkeydown=e=>{if(e.key==="Enter")ask()};
 
-voice.onclick=()=>{
+$("voice").onclick=()=>{
 voiceOn=!voiceOn;
-voice.textContent=voiceOn?"🔊 Głos ON":"🔇 Głos OFF";
+$("voice").textContent=voiceOn?"🔊 Głos ON":"🔇 Głos OFF";
 if(!voiceOn)speechSynthesis.cancel();
 };
 
-document.getElementById("clear").onclick=()=>{
-if(!confirm("Wyczyścić historię?"))return;
-history=[];localStorage.removeItem("figo_history");
-chat.innerHTML="";bubble("assistant","Zaczynamy od nowa!");
+$("mic").onclick=()=>{
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR){alert("Rozpoznawanie mowy nie jest dostępne w tej przeglądarce.");return}
+const rec=new SR();
+rec.lang="pl-PL";rec.interimResults=false;
+$("mic").textContent="🔴 Słucham";
+rec.onresult=e=>{input.value=e.results[0][0].transcript;ask()};
+rec.onend=()=>{$("mic").textContent="🎙 Mikrofon"};
+rec.onerror=()=>{$("mic").textContent="🎙 Mikrofon"};
+try{rec.start()}catch(e){}
 };
 
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(SR){
-const rec=new SR();rec.lang="pl-PL";rec.interimResults=false;
-mic.onclick=()=>{
-try{rec.start();mic.classList.add("active");mic.textContent="🔴 Słucham..."}catch(e){}
-};
-rec.onresult=e=>{input.value=e.results[0][0].transcript;ask()};
-rec.onend=()=>{mic.classList.remove("active");mic.textContent="🎙 Mikrofon"};
-rec.onerror=()=>{mic.classList.remove("active");mic.textContent="🎙 Mikrofon"};
-}else{
-mic.onclick=()=>alert("Ta przeglądarka nie obsługuje rozpoznawania mowy. Spróbuj Safari.");
+$("cameraBtn").onclick=async()=>{
+$("cameraBox").style.display="block";
+if(stream)return;
+try{
+stream=await navigator.mediaDevices.getUserMedia({
+video:{facingMode:"environment"},audio:false
+});
+$("video").srcObject=stream;
+$("cameraStatus").textContent="Kamera aktywna";
+}catch(e){
+$("cameraStatus").textContent="Nie udało się uruchomić kamery. Sprawdź uprawnienia Safari.";
 }
+};
+
+$("capture").onclick=()=>{
+const v=$("video");
+if(!stream){$("cameraStatus").textContent="Najpierw włącz kamerę.";return}
+const canvas=document.createElement("canvas");
+const scale=Math.min(1,1024/v.videoWidth);
+canvas.width=Math.round(v.videoWidth*scale);
+canvas.height=Math.round(v.videoHeight*scale);
+canvas.getContext("2d").drawImage(v,0,0,canvas.width,canvas.height);
+pendingImage=canvas.toDataURL("image/jpeg",.72);
+$("preview").src=pendingImage;
+$("preview").style.display="block";
+$("cameraStatus").textContent="Zdjęcie gotowe do wysłania FIGO";
+};
+
+$("sendPhoto").onclick=()=>{
+if(!pendingImage){$("cameraStatus").textContent="Najpierw zrób zdjęcie.";return}
+ask(pendingImage);
+pendingImage=null;
+$("preview").style.display="none";
+};
+
+$("stopCamera").onclick=()=>{
+if(stream)stream.getTracks().forEach(t=>t.stop());
+stream=null;$("video").srcObject=null;
+$("cameraStatus").textContent="Kamera wyłączona";
+};
+
+speechSynthesis?.getVoices?.();
 </script>
 </body>
 </html>
