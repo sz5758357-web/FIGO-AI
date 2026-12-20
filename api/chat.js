@@ -1,4 +1,3 @@
-
 const SYSTEM_PROMPT = `
 Jesteś FIGO, osobistym asystentem AI.
 Odpowiadasz po polsku, naturalnie i konkretnie.
@@ -24,8 +23,8 @@ function getTextFromMessage(content) {
 
   if (Array.isArray(content)) {
     return content
-      .filter(part => part.type === "text" && typeof part.text === "string")
-      .map(part => part.text)
+      .filter(p => p.type === "text" && typeof p.text === "string")
+      .map(p => p.text)
       .join(" ");
   }
 
@@ -36,13 +35,13 @@ function getImageParts(content) {
   if (!Array.isArray(content)) return [];
 
   return content
-    .filter(part =>
-      part.type === "image_url" &&
-      typeof part.image_url?.url === "string" &&
-      /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(part.image_url.url)
+    .filter(p =>
+      p.type === "image_url" &&
+      typeof p.image_url?.url === "string" &&
+      /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(p.image_url.url)
     )
-    .map(part => {
-      const match = part.image_url.url.match(
+    .map(p => {
+      const match = p.image_url.url.match(
         /^data:(image\/(?:jpeg|jpg|png|webp));base64,(.+)$/i
       );
 
@@ -87,7 +86,7 @@ function toGeminiContents(messages) {
       role: msg.role === "assistant" ? "model" : "user",
       parts
     };
-  }).filter(item => item.parts.length > 0);
+  }).filter(item => item.parts.length);
 }
 
 async function readJson(response) {
@@ -105,27 +104,28 @@ async function searchWeb(query) {
     return { context: "", sources: [] };
   }
 
-  const response = await fetch("https://api.tavily.com/search", {
-    method: "POST",
-    headers: {
-      "Authorization": `Bearer ${key}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      query,
-      search_depth: "basic",
-      max_results: 5,
-      include_answer: true
-    }),
-    signal: AbortSignal.timeout(20000)
-  });
+  const response = await fetch(
+    "https://api.tavily.com/search",
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        query,
+        search_depth: "basic",
+        max_results: 5,
+        include_answer: true
+      }),
+      signal: AbortSignal.timeout(20000)
+    }
+  );
 
   const data = await readJson(response);
 
   if (!response.ok) {
-    throw new Error(
-      data.error || `Tavily HTTP ${response.status}`
-    );
+    throw new Error(data.error || `Tavily HTTP ${response.status}`);
   }
 
   const sources = (data.results || []).slice(0, 5).map(item => ({
@@ -246,7 +246,7 @@ async function askGroq(messages, searchContext) {
     {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${key}`,
+        Authorization: `Bearer ${key}`,
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
@@ -279,7 +279,7 @@ async function askGroq(messages, searchContext) {
   };
 }
 
-async function askOpenRouter(messages, searchContext, hasImage) {
+async function askOpenRouter(messages, searchContext) {
   const key = process.env.OPENROUTER_API_KEY;
 
   if (!key) throw new Error("Brak klucza OpenRouter.");
@@ -314,7 +314,7 @@ async function askOpenRouter(messages, searchContext, hasImage) {
         {
           method: "POST",
           headers: {
-            "Authorization": `Bearer ${key}`,
+            Authorization: `Bearer ${key}`,
             "Content-Type": "application/json",
             "X-Title": "FIGO SPACE"
           },
@@ -356,6 +356,40 @@ async function askOpenRouter(messages, searchContext, hasImage) {
   throw new Error(errors.join(" | "));
 }
 
+async function verifyUser(req) {
+  const authorization = req.headers.authorization || "";
+
+  if (!authorization.startsWith("Bearer ")) {
+    return null;
+  }
+
+  const token = authorization.slice(7);
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_ANON_KEY;
+
+  if (!url || !key) {
+    throw new Error("Brak konfiguracji Supabase.");
+  }
+
+  const response = await fetch(
+    `${url}/auth/v1/user`,
+    {
+      method: "GET",
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${token}`
+      },
+      signal: AbortSignal.timeout(10000)
+    }
+  );
+
+  if (!response.ok) return null;
+
+  const user = await readJson(response);
+
+  return user?.id ? user : null;
+}
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
 
@@ -366,6 +400,14 @@ export default async function handler(req, res) {
   }
 
   try {
+    const user = await verifyUser(req);
+
+    if (!user) {
+      return res.status(401).json({
+        error: "Zaloguj się do FIGO, aby korzystać z asystenta."
+      });
+    }
+
     const body = req.body || {};
     const { messages } = body;
 
@@ -464,11 +506,7 @@ export default async function handler(req, res) {
     if (process.env.OPENROUTER_API_KEY) {
       providers.push({
         name: "OpenRouter",
-        run: () => askOpenRouter(
-          safeMessages,
-          searchContext,
-          hasImage
-        )
+        run: () => askOpenRouter(safeMessages, searchContext)
       });
     }
 
@@ -498,9 +536,7 @@ export default async function handler(req, res) {
           error.message
         );
 
-        errors.push(
-          `${provider.name}: ${error.message}`
-        );
+        errors.push(`${provider.name}: ${error.message}`);
       }
     }
 
