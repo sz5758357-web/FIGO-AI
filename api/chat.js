@@ -43,7 +43,7 @@ export default async function handler(req, res) {
           "X-Title": "FIGO SPACE"
         },
         body: JSON.stringify({
-          model: "openrouter/free",
+          model: "nvidia/nemotron-3.5-super-vl:free",
           messages: [
             {
               role: "system",
