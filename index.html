@@ -6,25 +6,33 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#050817">
 <title>FIGO SPACE</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#050817;color:#eaf4ff;font-family:-apple-system,Arial,sans-serif;overflow-x:hidden}
 body:before{content:"";position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(#91caff99 1px,transparent 1px),radial-gradient(#438bff66 1px,transparent 1px);background-size:49px 49px,83px 83px;background-position:0 0,20px 30px;opacity:.5;z-index:-1}
-header{height:65px;padding:0 19px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #20365a;background:#080e20e8}
+button{border:1px solid #2869aa;background:#123d70;color:white;border-radius:12px;padding:12px;font-weight:650;cursor:pointer}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.5}
+header{height:65px;padding:0 15px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #20365a;background:#080e20e8;position:sticky;top:0;z-index:10}
 .logo{font-size:25px;font-weight:900;letter-spacing:5px;color:#75caff;text-shadow:0 0 18px #168cff}
+.header-actions{display:flex;gap:8px}
+.header-actions button{background:#101d35;border-color:#28496f;padding:9px 12px}
 .status{font-size:10px;color:#57e7b0}
-main{max-width:650px;margin:auto;padding:14px}
-.hero{text-align:center;padding:20px 0 15px}
-.orb{width:135px;height:135px;margin:auto;border-radius:50%;position:relative;background:radial-gradient(circle at 38% 30%,#d4f7ff,#48baff 20%,#1764cb 48%,#07142f 72%);box-shadow:0 0 30px #248aff99,0 0 80px #1264ff44,inset 0 0 20px #bdeaff88;animation:float 3s ease-in-out infinite}
+main{max-width:700px;margin:auto;padding:14px}
+.hero{text-align:center;padding:17px 0 14px}
+.orb{width:125px;height:125px;margin:auto;border-radius:50%;position:relative;background:radial-gradient(circle at 38% 30%,#d4f7ff,#48baff 20%,#1764cb 48%,#07142f 72%);box-shadow:0 0 30px #248aff99,0 0 80px #1264ff44,inset 0 0 20px #bdeaff88;animation:float 3s ease-in-out infinite}
 .orb:after{content:"";position:absolute;inset:-12px;border:1px solid #55bfff66;border-radius:50%;animation:spin 8s linear infinite}
 .orb:before{content:"";position:absolute;inset:-22px;border:1px dashed #3d91ff55;border-radius:50%;animation:spin 15s linear infinite reverse}
 @keyframes float{50%{transform:scale(1.05);filter:brightness(1.25)}}
 @keyframes spin{to{transform:rotate(360deg)}}
-h1{font-size:25px;margin:20px 0 5px;letter-spacing:1px}
-.sub{font-size:12px;color:#829cbd}
-.panel{background:#0b1428dd;border:1px solid #203c62;border-radius:17px;padding:12px;box-shadow:0 0 22px #0a4b9b19}
+h1{font-size:24px;margin:17px 0 5px;letter-spacing:1px}
+.sub{font-size:11px;color:#829cbd}
+.panel{background:#0b1428ee;border:1px solid #203c62;border-radius:17px;padding:12px;box-shadow:0 0 22px #0a4b9b19}
 .paneltitle{font-size:10px;color:#6faeea;letter-spacing:2px;margin-bottom:8px}
-#chat{height:31vh;min-height:190px;overflow-y:auto;padding:5px 0}
+.chat-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
+.chat-name{font-size:12px;color:#91bce9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chat{height:34vh;min-height:220px;overflow-y:auto;padding:5px 0}
 .msg{padding:12px 14px;border-radius:14px;margin:9px 0;max-width:92%;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .bot{background:#101f3a;border:1px solid #234875;margin-right:auto}
 .user{background:#123d70;border:1px solid #2768a5;margin-left:auto}
@@ -32,9 +40,8 @@ h1{font-size:25px;margin:20px 0 5px;letter-spacing:1px}
 .controls{margin-top:12px}
 .inputrow{display:flex;gap:7px}
 input{width:100%;min-width:0;background:#101b31;border:1px solid #285080;border-radius:12px;padding:14px;color:white;font-size:16px;outline:none}
-button{border:1px solid #2869aa;background:#123d70;color:white;border-radius:12px;padding:12px;font-weight:650}
-button:active{transform:scale(.97)}
-#send{min-width:75px}
+input:focus{border-color:#65baff}
+#send{min-width:60px;font-size:19px}
 .actions{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:8px}
 .actions button{font-size:11px;background:#0d1d38;padding:12px 3px}
 #cameraBox{display:none;margin-top:12px}
@@ -42,194 +49,566 @@ video{width:100%;border-radius:13px;background:#000;max-height:250px;object-fit:
 #preview{width:100%;border-radius:12px;margin-top:8px;display:none}
 #cameraStatus{font-size:11px;color:#8daed2;margin:8px 0}
 .note{text-align:center;font-size:10px;color:#617eaa;margin:12px}
-button:disabled{opacity:.5}
+.overlay{display:none;position:fixed;inset:0;background:#0009;z-index:20}
+.overlay.show{display:block}
+.drawer{position:fixed;z-index:21;top:0;bottom:0;left:0;width:min(310px,85vw);background:#091327;border-right:1px solid #25466d;transform:translateX(-105%);transition:.25s;padding:18px;display:flex;flex-direction:column;gap:12px}
+.drawer.open{transform:translateX(0)}
+.drawer-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.drawer-title{font-size:19px;font-weight:800;color:#80caff}
+.new-chat{width:100%;background:#123d70}
+.history-label{font-size:10px;color:#6faeea;letter-spacing:2px;margin-top:8px}
+#chatList{overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.chat-item{width:100%;text-align:left;background:#101d35;border:1px solid #213b5d;padding:11px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-item.active{border-color:#53aaff;background:#15345a}
+.drawer-bottom{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.account-btn{width:100%;background:#101d35}
+.modal{display:none;position:fixed;inset:0;z-index:30;background:#000b;align-items:center;justify-content:center;padding:20px}
+.modal.show{display:flex}
+.modal-card{width:100%;max-width:380px;background:#0b172c;border:1px solid #285080;border-radius:18px;padding:18px}
+.modal-card h2{margin-top:0;font-size:20px}
+.modal-card input{margin:8px 0}
+.modal-actions{display:flex;gap:8px;margin-top:12px}
+.modal-actions button{flex:1}
+.secondary{background:#101d35}
+#mic.listening{background:#642b46;border-color:#e66a9a}
+@media(min-width:650px){#chat{height:420px}.hero{padding-top:25px}}
 </style>
 </head>
+
 <body>
+
 <header>
-<div class="logo">FIGO</div>
-<div class="status">● SYSTEM ONLINE</div>
+  <div class="logo">FIGO</div>
+  <div class="header-actions">
+    <button id="menuBtn" aria-label="Historia">☰</button>
+    <button id="accountBtn" aria-label="Konto">👤</button>
+  </div>
 </header>
+
+<div class="overlay" id="overlay"></div>
+
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <div class="drawer-title">FIGO SPACE</div>
+    <button id="closeMenu" class="secondary">✕</button>
+  </div>
+
+  <button class="new-chat" id="newChat">＋ Nowy czat</button>
+
+  <div class="history-label">TWOJE ROZMOWY</div>
+  <div id="chatList"></div>
+
+  <div class="drawer-bottom">
+    <button class="account-btn" id="drawerAccount">👤 Konto i profil</button>
+    <div class="note">FIGO SPACE • AI CORE</div>
+  </div>
+</aside>
+
+<div class="modal" id="accountModal">
+  <div class="modal-card">
+    <h2>👤 Konto FIGO</h2>
+    <div class="sub">Twój lokalny profil</div>
+    <label for="profileName">Twoja nazwa</label>
+    <input id="profileName" placeholder="Wpisz nazwę...">
+    <div class="modal-actions">
+      <button id="closeAccount" class="secondary">Anuluj</button>
+      <button id="saveAccount">Zapisz</button>
+    </div>
+    <p class="note">Profil jest zapisywany na tym urządzeniu. Nie jest to jeszcze konto z logowaniem.</p>
+  </div>
+</div>
+
 <main>
 <section class="hero">
-<div class="orb" id="orb"></div>
-<h1>FIGO SPACE</h1>
-<div class="sub">PERSONAL ARTIFICIAL INTELLIGENCE</div>
+  <div class="orb" id="orb"></div>
+  <h1>FIGO SPACE</h1>
+  <div class="sub">PERSONAL ARTIFICIAL INTELLIGENCE</div>
 </section>
 
 <div class="panel">
-<div class="paneltitle">◈ NEURAL COMMUNICATION</div>
-<div id="chat">
-<div class="msg bot"><div class="tag">FIGO</div>System aktywny. Witaj! Jak mogę Ci pomóc?</div>
-</div>
+  <div class="chat-top">
+    <div class="paneltitle">◈ NEURAL COMMUNICATION</div>
+    <div class="chat-name" id="currentTitle">Nowa rozmowa</div>
+  </div>
+  <div id="chat"></div>
 </div>
 
 <div class="controls">
-<div class="inputrow">
-<input id="input" placeholder="Wydaj polecenie FIGO..." autocomplete="off">
-<button id="send">➤</button>
-</div>
-<div class="actions">
-<button id="mic">🎙 Mikrofon</button>
-<button id="voice">🔊 Głos ON</button>
-<button id="cameraBtn">📷 Kamera</button>
-</div>
+  <div class="inputrow">
+    <input id="input" placeholder="Napisz do FIGO..." autocomplete="off">
+    <button id="send">➤</button>
+  </div>
 
-<div id="cameraBox" class="panel">
-<div class="paneltitle">◈ SYSTEM WIZYJNY</div>
-<video id="video" autoplay playsinline muted></video>
-<div id="cameraStatus">Kamera wyłączona</div>
-<div class="actions">
-<button id="capture">📸 Zrób zdjęcie</button>
-<button id="stopCamera">Wyłącz kamerę</button>
-<button id="sendPhoto">Wyślij FIGO</button>
-</div>
-<img id="preview">
-</div>
-<div class="note">FIGO SPACE • AI CORE • VOICE INTERFACE</div>
+  <div class="actions">
+    <button id="mic">🎙 Mikrofon</button>
+    <button id="voice">🔊 Głos ON</button>
+    <button id="cameraBtn">📷 Kamera</button>
+  </div>
+
+  <div id="cameraBox" class="panel">
+    <div class="paneltitle">◈ SYSTEM WIZYJNY</div>
+    <video id="video" autoplay playsinline muted></video>
+    <div id="cameraStatus">Kamera wyłączona</div>
+    <div class="actions">
+      <button id="capture">📸 Zdjęcie</button>
+      <button id="stopCamera">Wyłącz</button>
+      <button id="sendPhoto">Wyślij FIGO</button>
+    </div>
+    <img id="preview" alt="Podgląd zdjęcia">
+  </div>
+
+  <div class="note">FIGO SPACE • AI CORE • VOICE INTERFACE</div>
 </div>
 </main>
 
 <script>
-const $=id=>document.getElementById(id);
-const chat=$("chat"),input=$("input");
-let history=[],busy=false,voiceOn=true;
-let stream=null,pendingImage=null;
+const $ = id => document.getElementById(id);
+
+const chat = $("chat");
+const input = $("input");
+
+let chats = [];
+let activeId = null;
+let busy = false;
+let voiceOn = true;
+let stream = null;
+let pendingImage = null;
+let recognition = null;
+
+const STORAGE_KEY = "figo_chats_v2";
+
+function makeId(){
+  return Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+}
+
+function safeText(value){
+  return String(value || "").slice(0,100);
+}
+
+function currentChat(){
+  return chats.find(c => c.id === activeId);
+}
+
+function saveChats(){
+  try{
+    const safeChats = chats.slice(0,30).map(c => ({
+      id:c.id,
+      title:c.title,
+      messages:c.messages.slice(-30).map(m => ({
+        role:m.role,
+        content:Array.isArray(m.content)
+          ? m.content.filter(p => p.type === "text").map(p => p.text).join(" ") + " [zdjęcie]"
+          : m.content
+      }))
+    }));
+
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(safeChats));
+  }catch(e){
+    console.warn("Nie udało się zapisać historii",e);
+  }
+}
+
+function loadChats(){
+  try{
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    if(Array.isArray(saved)){
+      chats = saved.filter(c =>
+        c && typeof c.id === "string" &&
+        Array.isArray(c.messages)
+      );
+    }
+  }catch(e){
+    chats = [];
+  }
+
+  if(!chats.length){
+    createChat(false);
+  }else{
+    activeId = chats[0].id;
+  }
+
+  renderAll();
+}
+
+function createChat(save = true){
+  const c = {
+    id:makeId(),
+    title:"Nowa rozmowa",
+    messages:[]
+  };
+
+  chats.unshift(c);
+  activeId = c.id;
+
+  if(save) saveChats();
+
+  renderAll();
+  closeDrawer();
+  input.focus();
+}
+
+function renderAll(){
+  renderChat();
+  renderChatList();
+}
+
+function renderChat(){
+  chat.innerHTML = "";
+  const c = currentChat();
+
+  $("currentTitle").textContent = c ? c.title : "Nowa rozmowa";
+
+  if(!c || !c.messages.length){
+    bubble("assistant","System aktywny. Witaj! Jak mogę Ci pomóc?");
+    return;
+  }
+
+  c.messages.forEach(m => {
+    let text = m.content;
+
+    if(Array.isArray(text)){
+      const t = text.find(p => p.type === "text");
+      text = (t?.text || "") + " 📷";
+    }
+
+    bubble(m.role === "user" ? "user" : "assistant",text);
+  });
+}
+
+function renderChatList(){
+  const list = $("chatList");
+  list.innerHTML = "";
+
+  chats.forEach(c => {
+    const b = document.createElement("button");
+    b.className = "chat-item" + (c.id === activeId ? " active" : "");
+    b.textContent = "◈ " + c.title;
+    b.onclick = () => {
+      activeId = c.id;
+      renderAll();
+      closeDrawer();
+    };
+    list.appendChild(b);
+  });
+}
 
 function bubble(role,text){
-const b=document.createElement("div");
-b.className="msg "+(role==="user"?"user":"bot");
-if(role==="assistant"){
-const t=document.createElement("div");
-t.className="tag";t.textContent="FIGO";b.appendChild(t);
-}
-const p=document.createElement("div");
-p.textContent=text;b.appendChild(p);
-chat.appendChild(b);chat.scrollTop=chat.scrollHeight;
+  const b = document.createElement("div");
+  b.className = "msg " + (role === "user" ? "user" : "bot");
+
+  if(role === "assistant"){
+    const t = document.createElement("div");
+    t.className = "tag";
+    t.textContent = "FIGO";
+    b.appendChild(t);
+  }
+
+  const p = document.createElement("div");
+  p.textContent = text;
+  b.appendChild(p);
+
+  chat.appendChild(b);
+  chat.scrollTop = chat.scrollHeight;
 }
 
-function save(){
-try{localStorage.setItem("figo_history",JSON.stringify(history.slice(-12)))}catch(e){}
+function updateTitle(c,text){
+  if(c.title !== "Nowa rozmowa") return;
+
+  c.title = safeText(text).replace(/\s+/g," ").slice(0,35) || "Nowa rozmowa";
+  renderChatList();
+  $("currentTitle").textContent = c.title;
 }
 
 function speak(text){
-if(!voiceOn||!("speechSynthesis" in window))return;
-speechSynthesis.cancel();
-const u=new SpeechSynthesisUtterance(text);
-u.lang="pl-PL";
-u.rate=1.02;
-u.pitch=1.0;
-const voices=speechSynthesis.getVoices();
-const pl=voices.filter(v=>v.lang.toLowerCase().startsWith("pl"));
-const preferred=pl.find(v=>/google|natural|enhanced|premium/i.test(v.name))||pl[0];
-if(preferred)u.voice=preferred;
-speechSynthesis.speak(u);
+  if(!voiceOn || !("speechSynthesis" in window)) return;
+
+  window.speechSynthesis.cancel();
+
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "pl-PL";
+  u.rate = 1.02;
+  u.pitch = 1;
+
+  const voices = window.speechSynthesis.getVoices();
+  const pl = voices.filter(v => v.lang.toLowerCase().startsWith("pl"));
+  const preferred = pl.find(v => /google|natural|enhanced|premium/i.test(v.name)) || pl[0];
+
+  if(preferred) u.voice = preferred;
+
+  window.speechSynthesis.speak(u);
 }
 
-async function ask(image=null){
-const text=input.value.trim() || (image?"Co widzisz na tym zdjęciu?":"");
-if((!text&&!image)||busy)return;
+async function ask(image = null){
+  const text = input.value.trim() || (image ? "Co widzisz na tym zdjęciu?" : "");
 
-const content=image?[
-{type:"text",text},
-{type:"image_url",image_url:{url:image}}
-]:text;
+  if((!text && !image) || busy) return;
 
-history.push({role:"user",content});
-bubble("user",image?"📷 "+text:text);
-input.value="";
-save();
+  const c = currentChat();
+  if(!c) return;
 
-busy=true;$("send").disabled=true;
-$("orb").style.animationDuration=".7s";
-const wait=document.createElement("div");
-wait.className="msg bot";wait.textContent="FIGO analizuje...";
-chat.appendChild(wait);
+  const content = image ? [
+    {type:"text",text},
+    {type:"image_url",image_url:{url:image}}
+  ] : text;
 
-try{
-const r=await fetch("/api/chat",{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify({messages:history.slice(-8)})
+  c.messages.push({role:"user",content});
+  updateTitle(c,text);
+  bubble("user",image ? "📷 " + text : text);
+
+  input.value = "";
+  saveChats();
+
+  busy = true;
+  $("send").disabled = true;
+  $("orb").style.animationDuration = ".7s";
+
+  const wait = document.createElement("div");
+  wait.className = "msg bot";
+  wait.textContent = "FIGO analizuje...";
+  chat.appendChild(wait);
+  chat.scrollTop = chat.scrollHeight;
+
+  try{
+    const messages = c.messages.filter(m =>
+      typeof m.content === "string" ||
+      Array.isArray(m.content)
+    );
+
+    const r = await fetch("/api/chat",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({messages:messages.slice(-8)})
+    });
+
+    const d = await r.json();
+    wait.remove();
+
+    if(!r.ok) throw Error(d.error || "Błąd połączenia");
+
+    const answer = d.answer || "Brak odpowiedzi.";
+
+    c.messages.push({role:"assistant",content:answer});
+    bubble("assistant",answer);
+    saveChats();
+    speak(answer);
+
+  }catch(e){
+    wait.remove();
+    bubble("assistant","Błąd: " + e.message);
+  }finally{
+    busy = false;
+    $("send").disabled = false;
+    $("orb").style.animationDuration = "3s";
+  }
+}
+
+$("send").onclick = () => ask();
+
+input.addEventListener("keydown",e => {
+  if(e.key === "Enter"){
+    e.preventDefault();
+    ask();
+  }
 });
-const d=await r.json();
-wait.remove();
-if(!r.ok)throw Error(d.error||"Błąd połączenia");
-const answer=d.answer||"Brak odpowiedzi";
-history.push({role:"assistant",content:answer});
-bubble("assistant",answer);
-save();speak(answer);
-}catch(e){
-wait.remove();bubble("assistant","Błąd: "+e.message);
-}finally{
-busy=false;$("send").disabled=false;
-$("orb").style.animationDuration="3s";
+
+// MIKROFON – tylko wpisuje tekst, nigdy sam nie wysyła.
+$("mic").onclick = () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if(!SR){
+    alert("Rozpoznawanie mowy nie jest dostępne w tej przeglądarce.");
+    return;
+  }
+
+  if(recognition){
+    try{ recognition.stop(); }catch(e){}
+    recognition = null;
+    $("mic").textContent = "🎙 Mikrofon";
+    $("mic").classList.remove("listening");
+    return;
+  }
+
+  recognition = new SR();
+  recognition.lang = "pl-PL";
+  recognition.interimResults = true;
+  recognition.continuous = false;
+
+  $("mic").textContent = "🔴 Słucham...";
+  $("mic").classList.add("listening");
+
+  recognition.onresult = e => {
+    let finalText = "";
+
+    for(let i = e.resultIndex; i < e.results.length; i++){
+      if(e.results[i].isFinal){
+        finalText += e.results[i][0].transcript;
+      }
+    }
+
+    if(finalText.trim()){
+      const old = input.value.trim();
+      input.value = old ? old + " " + finalText.trim() : finalText.trim();
+    }
+  };
+
+  recognition.onerror = e => {
+    console.warn("Mikrofon:",e.error);
+  };
+
+  recognition.onend = () => {
+    recognition = null;
+    $("mic").textContent = "🎙 Mikrofon";
+    $("mic").classList.remove("listening");
+    input.focus();
+  };
+
+  try{
+    recognition.start();
+  }catch(e){
+    recognition = null;
+    $("mic").textContent = "🎙 Mikrofon";
+    $("mic").classList.remove("listening");
+  }
+};
+
+// GŁOS
+$("voice").onclick = () => {
+  voiceOn = !voiceOn;
+  $("voice").textContent = voiceOn ? "🔊 Głos ON" : "🔇 Głos OFF";
+
+  if(!voiceOn && "speechSynthesis" in window){
+    window.speechSynthesis.cancel();
+  }
+};
+
+// KAMERA – przycisk przełącza włącz/wyłącz.
+async function startCamera(){
+  if(!navigator.mediaDevices?.getUserMedia){
+    $("cameraStatus").textContent = "Ta przeglądarka nie obsługuje kamery.";
+    return;
+  }
+
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:{ideal:"environment"}},
+      audio:false
+    });
+
+    $("video").srcObject = stream;
+    $("cameraBox").style.display = "block";
+    $("cameraStatus").textContent = "Kamera aktywna";
+    $("cameraBtn").textContent = "📷 Wyłącz kamerę";
+
+  }catch(e){
+    $("cameraStatus").textContent = "Nie udało się uruchomić kamery. Sprawdź uprawnienia Safari.";
+    stream = null;
+  }
 }
+
+function stopCamera(){
+  if(stream){
+    stream.getTracks().forEach(track => track.stop());
+  }
+
+  stream = null;
+  $("video").srcObject = null;
+  $("cameraBox").style.display = "none";
+  $("cameraStatus").textContent = "Kamera wyłączona";
+  $("cameraBtn").textContent = "📷 Kamera";
+  pendingImage = null;
+  $("preview").style.display = "none";
+  $("preview").src = "";
 }
 
-$("send").onclick=()=>ask();
-input.onkeydown=e=>{if(e.key==="Enter")ask()};
-
-$("voice").onclick=()=>{
-voiceOn=!voiceOn;
-$("voice").textContent=voiceOn?"🔊 Głos ON":"🔇 Głos OFF";
-if(!voiceOn)speechSynthesis.cancel();
+$("cameraBtn").onclick = async () => {
+  if(stream){
+    stopCamera();
+  }else{
+    $("cameraBox").style.display = "block";
+    await startCamera();
+  }
 };
 
-$("mic").onclick=()=>{
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(!SR){alert("Rozpoznawanie mowy nie jest dostępne w tej przeglądarce.");return}
-const rec=new SR();
-rec.lang="pl-PL";rec.interimResults=false;
-$("mic").textContent="🔴 Słucham";
-rec.onresult=e=>{input.value=e.results[0][0].transcript;ask()};
-rec.onend=()=>{$("mic").textContent="🎙 Mikrofon"};
-rec.onerror=()=>{$("mic").textContent="🎙 Mikrofon"};
-try{rec.start()}catch(e){}
+$("stopCamera").onclick = stopCamera;
+
+$("capture").onclick = () => {
+  const v = $("video");
+
+  if(!stream || !v.videoWidth){
+    $("cameraStatus").textContent = "Najpierw włącz kamerę.";
+    return;
+  }
+
+  const canvas = document.createElement("canvas");
+  const scale = Math.min(1,1024 / v.videoWidth);
+
+  canvas.width = Math.round(v.videoWidth * scale);
+  canvas.height = Math.round(v.videoHeight * scale);
+
+  canvas.getContext("2d").drawImage(v,0,0,canvas.width,canvas.height);
+
+  pendingImage = canvas.toDataURL("image/jpeg",.72);
+  $("preview").src = pendingImage;
+  $("preview").style.display = "block";
+  $("cameraStatus").textContent = "Zdjęcie gotowe do wysłania.";
 };
 
-$("cameraBtn").onclick=async()=>{
-$("cameraBox").style.display="block";
-if(stream)return;
-try{
-stream=await navigator.mediaDevices.getUserMedia({
-video:{facingMode:"environment"},audio:false
-});
-$("video").srcObject=stream;
-$("cameraStatus").textContent="Kamera aktywna";
-}catch(e){
-$("cameraStatus").textContent="Nie udało się uruchomić kamery. Sprawdź uprawnienia Safari.";
+$("sendPhoto").onclick = () => {
+  if(!pendingImage){
+    $("cameraStatus").textContent = "Najpierw zrób zdjęcie.";
+    return;
+  }
+
+  const image = pendingImage;
+  pendingImage = null;
+  $("preview").style.display = "none";
+
+  ask(image);
+};
+
+// HISTORIA ROZMÓW
+function openDrawer(){
+  $("drawer").classList.add("open");
+  $("overlay").classList.add("show");
 }
+
+function closeDrawer(){
+  $("drawer").classList.remove("open");
+  $("overlay").classList.remove("show");
+}
+
+$("menuBtn").onclick = openDrawer;
+$("closeMenu").onclick = closeDrawer;
+$("overlay").onclick = closeDrawer;
+$("newChat").onclick = () => createChat();
+
+// KONTO
+function openAccount(){
+  const savedName = localStorage.getItem("figo_profile_name") || "";
+  $("profileName").value = savedName;
+  $("accountModal").classList.add("show");
+  closeDrawer();
+}
+
+function closeAccount(){
+  $("accountModal").classList.remove("show");
+}
+
+$("accountBtn").onclick = openAccount;
+$("drawerAccount").onclick = openAccount;
+$("closeAccount").onclick = closeAccount;
+
+$("saveAccount").onclick = () => {
+  const name = $("profileName").value.trim().slice(0,40);
+
+  try{
+    localStorage.setItem("figo_profile_name",name);
+  }catch(e){}
+
+  closeAccount();
 };
 
-$("capture").onclick=()=>{
-const v=$("video");
-if(!stream){$("cameraStatus").textContent="Najpierw włącz kamerę.";return}
-const canvas=document.createElement("canvas");
-const scale=Math.min(1,1024/v.videoWidth);
-canvas.width=Math.round(v.videoWidth*scale);
-canvas.height=Math.round(v.videoHeight*scale);
-canvas.getContext("2d").drawImage(v,0,0,canvas.width,canvas.height);
-pendingImage=canvas.toDataURL("image/jpeg",.72);
-$("preview").src=pendingImage;
-$("preview").style.display="block";
-$("cameraStatus").textContent="Zdjęcie gotowe do wysłania FIGO";
-};
-
-$("sendPhoto").onclick=()=>{
-if(!pendingImage){$("cameraStatus").textContent="Najpierw zrób zdjęcie.";return}
-ask(pendingImage);
-pendingImage=null;
-$("preview").style.display="none";
-};
-
-$("stopCamera").onclick=()=>{
-if(stream)stream.getTracks().forEach(t=>t.stop());
-stream=null;$("video").srcObject=null;
-$("cameraStatus").textContent="Kamera wyłączona";
-};
-
-speechSynthesis?.getVoices?.();
+loadChats();
 </script>
 </body>
 </html>
