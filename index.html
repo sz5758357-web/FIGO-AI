@@ -3,12 +3,13 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#050817">
 <title>FIGO SPACE</title>
 
 <style>
 *{box-sizing:border-box}
+html{touch-action:pan-x pan-y}
 body{margin:0;background:#050817;color:#eaf4ff;font-family:-apple-system,Arial,sans-serif;overflow-x:hidden}
 body:before{content:"";position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(#91caff99 1px,transparent 1px),radial-gradient(#438bff66 1px,transparent 1px);background-size:49px 49px,83px 83px;background-position:0 0,20px 30px;opacity:.5;z-index:-1}
 button{border:1px solid #2869aa;background:#123d70;color:white;border-radius:12px;padding:12px;font-weight:650;cursor:pointer}
@@ -17,8 +18,7 @@ button:disabled{opacity:.5}
 header{height:65px;padding:0 15px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #20365a;background:#080e20e8;position:sticky;top:0;z-index:10}
 .logo{font-size:25px;font-weight:900;letter-spacing:5px;color:#75caff;text-shadow:0 0 18px #168cff}
 .header-actions{display:flex;gap:8px}
-.header-actions button{background:#101d35;border-color:#28496f;padding:9px 12px}
-.status{font-size:10px;color:#57e7b0}
+.header-actions button{background:#101d35;padding:9px 12px}
 main{max-width:700px;margin:auto;padding:14px}
 .hero{text-align:center;padding:17px 0 14px}
 .orb{width:125px;height:125px;margin:auto;border-radius:50%;position:relative;background:radial-gradient(circle at 38% 30%,#d4f7ff,#48baff 20%,#1764cb 48%,#07142f 72%);box-shadow:0 0 30px #248aff99,0 0 80px #1264ff44,inset 0 0 20px #bdeaff88;animation:float 3s ease-in-out infinite}
@@ -26,13 +26,13 @@ main{max-width:700px;margin:auto;padding:14px}
 .orb:before{content:"";position:absolute;inset:-22px;border:1px dashed #3d91ff55;border-radius:50%;animation:spin 15s linear infinite reverse}
 @keyframes float{50%{transform:scale(1.05);filter:brightness(1.25)}}
 @keyframes spin{to{transform:rotate(360deg)}}
-h1{font-size:24px;margin:17px 0 5px;letter-spacing:1px}
+h1{font-size:24px;margin:17px 0 5px}
 .sub{font-size:11px;color:#829cbd}
 .panel{background:#0b1428ee;border:1px solid #203c62;border-radius:17px;padding:12px;box-shadow:0 0 22px #0a4b9b19}
-.paneltitle{font-size:10px;color:#6faeea;letter-spacing:2px;margin-bottom:8px}
-.chat-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
-.chat-name{font-size:12px;color:#91bce9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#chat{height:34vh;min-height:220px;overflow-y:auto;padding:5px 0}
+.paneltitle{font-size:10px;color:#6faeea;letter-spacing:2px}
+.chat-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:8px}
+.chat-name{font-size:11px;color:#91bce9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chat{height:36vh;min-height:220px;overflow-y:auto;padding:5px 0;overscroll-behavior:contain}
 .msg{padding:12px 14px;border-radius:14px;margin:9px 0;max-width:92%;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .bot{background:#101f3a;border:1px solid #234875;margin-right:auto}
 .user{background:#123d70;border:1px solid #2768a5;margin-left:auto}
@@ -40,7 +40,6 @@ h1{font-size:24px;margin:17px 0 5px;letter-spacing:1px}
 .controls{margin-top:12px}
 .inputrow{display:flex;gap:7px}
 input{width:100%;min-width:0;background:#101b31;border:1px solid #285080;border-radius:12px;padding:14px;color:white;font-size:16px;outline:none}
-input:focus{border-color:#65baff}
 #send{min-width:60px;font-size:19px}
 .actions{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:8px}
 .actions button{font-size:11px;background:#0d1d38;padding:12px 3px}
@@ -53,14 +52,14 @@ video{width:100%;border-radius:13px;background:#000;max-height:250px;object-fit:
 .overlay.show{display:block}
 .drawer{position:fixed;z-index:21;top:0;bottom:0;left:0;width:min(310px,85vw);background:#091327;border-right:1px solid #25466d;transform:translateX(-105%);transition:.25s;padding:18px;display:flex;flex-direction:column;gap:12px}
 .drawer.open{transform:translateX(0)}
-.drawer-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.drawer-head{display:flex;justify-content:space-between;align-items:center}
 .drawer-title{font-size:19px;font-weight:800;color:#80caff}
-.new-chat{width:100%;background:#123d70}
-.history-label{font-size:10px;color:#6faeea;letter-spacing:2px;margin-top:8px}
+.new-chat{width:100%}
+.history-label{font-size:10px;color:#6faeea;letter-spacing:2px}
 #chatList{overflow-y:auto;display:flex;flex-direction:column;gap:6px}
 .chat-item{width:100%;text-align:left;background:#101d35;border:1px solid #213b5d;padding:11px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chat-item.active{border-color:#53aaff;background:#15345a}
-.drawer-bottom{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.drawer-bottom{margin-top:auto}
 .account-btn{width:100%;background:#101d35}
 .modal{display:none;position:fixed;inset:0;z-index:30;background:#000b;align-items:center;justify-content:center;padding:20px}
 .modal.show{display:flex}
@@ -71,17 +70,15 @@ video{width:100%;border-radius:13px;background:#000;max-height:250px;object-fit:
 .modal-actions button{flex:1}
 .secondary{background:#101d35}
 #mic.listening{background:#642b46;border-color:#e66a9a}
-@media(min-width:650px){#chat{height:420px}.hero{padding-top:25px}}
 </style>
 </head>
 
 <body>
-
 <header>
   <div class="logo">FIGO</div>
   <div class="header-actions">
-    <button id="menuBtn" aria-label="Historia">☰</button>
-    <button id="accountBtn" aria-label="Konto">👤</button>
+    <button id="menuBtn">☰</button>
+    <button id="accountBtn">👤</button>
   </div>
 </header>
 
@@ -92,12 +89,9 @@ video{width:100%;border-radius:13px;background:#000;max-height:250px;object-fit:
     <div class="drawer-title">FIGO SPACE</div>
     <button id="closeMenu" class="secondary">✕</button>
   </div>
-
   <button class="new-chat" id="newChat">＋ Nowy czat</button>
-
   <div class="history-label">TWOJE ROZMOWY</div>
   <div id="chatList"></div>
-
   <div class="drawer-bottom">
     <button class="account-btn" id="drawerAccount">👤 Konto i profil</button>
     <div class="note">FIGO SPACE • AI CORE</div>
@@ -114,7 +108,7 @@ video{width:100%;border-radius:13px;background:#000;max-height:250px;object-fit:
       <button id="closeAccount" class="secondary">Anuluj</button>
       <button id="saveAccount">Zapisz</button>
     </div>
-    <p class="note">Profil jest zapisywany na tym urządzeniu. Nie jest to jeszcze konto z logowaniem.</p>
+    <p class="note">Profil jest zapisany lokalnie na tym urządzeniu.</p>
   </div>
 </div>
 
@@ -156,14 +150,12 @@ video{width:100%;border-radius:13px;background:#000;max-height:250px;object-fit:
     </div>
     <img id="preview" alt="Podgląd zdjęcia">
   </div>
-
   <div class="note">FIGO SPACE • AI CORE • VOICE INTERFACE</div>
 </div>
 </main>
 
 <script>
 const $ = id => document.getElementById(id);
-
 const chat = $("chat");
 const input = $("input");
 
@@ -175,14 +167,14 @@ let stream = null;
 let pendingImage = null;
 let recognition = null;
 
-const STORAGE_KEY = "figo_chats_v2";
+const STORAGE_KEY = "figo_chats_v3";
+
+document.addEventListener("gesturestart", e => e.preventDefault());
+document.addEventListener("gesturechange", e => e.preventDefault());
+document.addEventListener("gestureend", e => e.preventDefault());
 
 function makeId(){
   return Date.now().toString(36) + Math.random().toString(36).slice(2,7);
-}
-
-function safeText(value){
-  return String(value || "").slice(0,100);
 }
 
 function currentChat(){
@@ -191,7 +183,7 @@ function currentChat(){
 
 function saveChats(){
   try{
-    const safeChats = chats.slice(0,30).map(c => ({
+    const safe = chats.slice(0,30).map(c => ({
       id:c.id,
       title:c.title,
       messages:c.messages.slice(-30).map(m => ({
@@ -201,10 +193,9 @@ function saveChats(){
           : m.content
       }))
     }));
-
-    localStorage.setItem(STORAGE_KEY,JSON.stringify(safeChats));
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(safe));
   }catch(e){
-    console.warn("Nie udało się zapisać historii",e);
+    console.warn("Historia nie została zapisana",e);
   }
 }
 
@@ -212,50 +203,49 @@ function loadChats(){
   try{
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
     if(Array.isArray(saved)){
-      chats = saved.filter(c =>
-        c && typeof c.id === "string" &&
-        Array.isArray(c.messages)
-      );
+      chats = saved.filter(c => c && c.id && Array.isArray(c.messages));
     }
   }catch(e){
     chats = [];
   }
 
-  if(!chats.length){
-    createChat(false);
-  }else{
-    activeId = chats[0].id;
-  }
+  if(!chats.length) createChat(false);
+  else activeId = chats[0].id;
 
   renderAll();
 }
 
 function createChat(save = true){
-  const c = {
-    id:makeId(),
-    title:"Nowa rozmowa",
-    messages:[]
-  };
-
+  const c = {id:makeId(),title:"Nowa rozmowa",messages:[]};
   chats.unshift(c);
   activeId = c.id;
-
   if(save) saveChats();
-
   renderAll();
   closeDrawer();
   input.focus();
 }
 
-function renderAll(){
-  renderChat();
-  renderChatList();
+function bubble(role,text){
+  const b = document.createElement("div");
+  b.className = "msg " + (role === "user" ? "user" : "bot");
+
+  if(role === "assistant"){
+    const t = document.createElement("div");
+    t.className = "tag";
+    t.textContent = "FIGO";
+    b.appendChild(t);
+  }
+
+  const p = document.createElement("div");
+  p.textContent = text;
+  b.appendChild(p);
+  chat.appendChild(b);
+  chat.scrollTop = chat.scrollHeight;
 }
 
 function renderChat(){
   chat.innerHTML = "";
   const c = currentChat();
-
   $("currentTitle").textContent = c ? c.title : "Nowa rozmowa";
 
   if(!c || !c.messages.length){
@@ -265,12 +255,10 @@ function renderChat(){
 
   c.messages.forEach(m => {
     let text = m.content;
-
     if(Array.isArray(text)){
       const t = text.find(p => p.type === "text");
       text = (t?.text || "") + " 📷";
     }
-
     bubble(m.role === "user" ? "user" : "assistant",text);
   });
 }
@@ -292,36 +280,20 @@ function renderChatList(){
   });
 }
 
-function bubble(role,text){
-  const b = document.createElement("div");
-  b.className = "msg " + (role === "user" ? "user" : "bot");
-
-  if(role === "assistant"){
-    const t = document.createElement("div");
-    t.className = "tag";
-    t.textContent = "FIGO";
-    b.appendChild(t);
-  }
-
-  const p = document.createElement("div");
-  p.textContent = text;
-  b.appendChild(p);
-
-  chat.appendChild(b);
-  chat.scrollTop = chat.scrollHeight;
+function renderAll(){
+  renderChat();
+  renderChatList();
 }
 
 function updateTitle(c,text){
   if(c.title !== "Nowa rozmowa") return;
-
-  c.title = safeText(text).replace(/\s+/g," ").slice(0,35) || "Nowa rozmowa";
-  renderChatList();
+  c.title = (text.replace(/\s+/g," ").slice(0,35) || "Nowa rozmowa");
   $("currentTitle").textContent = c.title;
+  renderChatList();
 }
 
 function speak(text){
   if(!voiceOn || !("speechSynthesis" in window)) return;
-
   window.speechSynthesis.cancel();
 
   const u = new SpeechSynthesisUtterance(text);
@@ -332,7 +304,6 @@ function speak(text){
   const voices = window.speechSynthesis.getVoices();
   const pl = voices.filter(v => v.lang.toLowerCase().startsWith("pl"));
   const preferred = pl.find(v => /google|natural|enhanced|premium/i.test(v.name)) || pl[0];
-
   if(preferred) u.voice = preferred;
 
   window.speechSynthesis.speak(u);
@@ -340,7 +311,6 @@ function speak(text){
 
 async function ask(image = null){
   const text = input.value.trim() || (image ? "Co widzisz na tym zdjęciu?" : "");
-
   if((!text && !image) || busy) return;
 
   const c = currentChat();
@@ -354,7 +324,6 @@ async function ask(image = null){
   c.messages.push({role:"user",content});
   updateTitle(c,text);
   bubble("user",image ? "📷 " + text : text);
-
   input.value = "";
   saveChats();
 
@@ -366,18 +335,12 @@ async function ask(image = null){
   wait.className = "msg bot";
   wait.textContent = "FIGO analizuje...";
   chat.appendChild(wait);
-  chat.scrollTop = chat.scrollHeight;
 
   try{
-    const messages = c.messages.filter(m =>
-      typeof m.content === "string" ||
-      Array.isArray(m.content)
-    );
-
     const r = await fetch("/api/chat",{
       method:"POST",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({messages:messages.slice(-8)})
+      body:JSON.stringify({messages:c.messages.slice(-8)})
     });
 
     const d = await r.json();
@@ -386,7 +349,6 @@ async function ask(image = null){
     if(!r.ok) throw Error(d.error || "Błąd połączenia");
 
     const answer = d.answer || "Brak odpowiedzi.";
-
     c.messages.push({role:"assistant",content:answer});
     bubble("assistant",answer);
     saveChats();
@@ -411,7 +373,7 @@ input.addEventListener("keydown",e => {
   }
 });
 
-// MIKROFON – tylko wpisuje tekst, nigdy sam nie wysyła.
+// Mikrofon: wpisuje tekst, nie wysyła automatycznie.
 $("mic").onclick = () => {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -438,11 +400,8 @@ $("mic").onclick = () => {
 
   recognition.onresult = e => {
     let finalText = "";
-
     for(let i = e.resultIndex; i < e.results.length; i++){
-      if(e.results[i].isFinal){
-        finalText += e.results[i][0].transcript;
-      }
+      if(e.results[i].isFinal) finalText += e.results[i][0].transcript;
     }
 
     if(finalText.trim()){
@@ -451,9 +410,7 @@ $("mic").onclick = () => {
     }
   };
 
-  recognition.onerror = e => {
-    console.warn("Mikrofon:",e.error);
-  };
+  recognition.onerror = e => console.warn("Mikrofon:",e.error);
 
   recognition.onend = () => {
     recognition = null;
@@ -462,26 +419,22 @@ $("mic").onclick = () => {
     input.focus();
   };
 
-  try{
-    recognition.start();
-  }catch(e){
+  try{ recognition.start(); }
+  catch(e){
     recognition = null;
     $("mic").textContent = "🎙 Mikrofon";
     $("mic").classList.remove("listening");
   }
 };
 
-// GŁOS
+// Głos
 $("voice").onclick = () => {
   voiceOn = !voiceOn;
   $("voice").textContent = voiceOn ? "🔊 Głos ON" : "🔇 Głos OFF";
-
-  if(!voiceOn && "speechSynthesis" in window){
-    window.speechSynthesis.cancel();
-  }
+  if(!voiceOn && "speechSynthesis" in window) window.speechSynthesis.cancel();
 };
 
-// KAMERA – przycisk przełącza włącz/wyłącz.
+// Kamera
 async function startCamera(){
   if(!navigator.mediaDevices?.getUserMedia){
     $("cameraStatus").textContent = "Ta przeglądarka nie obsługuje kamery.";
@@ -495,7 +448,6 @@ async function startCamera(){
     });
 
     $("video").srcObject = stream;
-    $("cameraBox").style.display = "block";
     $("cameraStatus").textContent = "Kamera aktywna";
     $("cameraBtn").textContent = "📷 Wyłącz kamerę";
 
@@ -506,10 +458,7 @@ async function startCamera(){
 }
 
 function stopCamera(){
-  if(stream){
-    stream.getTracks().forEach(track => track.stop());
-  }
-
+  if(stream) stream.getTracks().forEach(track => track.stop());
   stream = null;
   $("video").srcObject = null;
   $("cameraBox").style.display = "none";
@@ -541,10 +490,8 @@ $("capture").onclick = () => {
 
   const canvas = document.createElement("canvas");
   const scale = Math.min(1,1024 / v.videoWidth);
-
   canvas.width = Math.round(v.videoWidth * scale);
   canvas.height = Math.round(v.videoHeight * scale);
-
   canvas.getContext("2d").drawImage(v,0,0,canvas.width,canvas.height);
 
   pendingImage = canvas.toDataURL("image/jpeg",.72);
@@ -562,11 +509,10 @@ $("sendPhoto").onclick = () => {
   const image = pendingImage;
   pendingImage = null;
   $("preview").style.display = "none";
-
   ask(image);
 };
 
-// HISTORIA ROZMÓW
+// Historia
 function openDrawer(){
   $("drawer").classList.add("open");
   $("overlay").classList.add("show");
@@ -582,30 +528,22 @@ $("closeMenu").onclick = closeDrawer;
 $("overlay").onclick = closeDrawer;
 $("newChat").onclick = () => createChat();
 
-// KONTO
+// Konto
 function openAccount(){
-  const savedName = localStorage.getItem("figo_profile_name") || "";
-  $("profileName").value = savedName;
+  $("profileName").value = localStorage.getItem("figo_profile_name") || "";
   $("accountModal").classList.add("show");
   closeDrawer();
 }
 
-function closeAccount(){
-  $("accountModal").classList.remove("show");
-}
-
 $("accountBtn").onclick = openAccount;
 $("drawerAccount").onclick = openAccount;
-$("closeAccount").onclick = closeAccount;
+$("closeAccount").onclick = () => $("accountModal").classList.remove("show");
 
 $("saveAccount").onclick = () => {
-  const name = $("profileName").value.trim().slice(0,40);
-
   try{
-    localStorage.setItem("figo_profile_name",name);
+    localStorage.setItem("figo_profile_name",$("profileName").value.trim().slice(0,40));
   }catch(e){}
-
-  closeAccount();
+  $("accountModal").classList.remove("show");
 };
 
 loadChats();
