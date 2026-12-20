@@ -9,14 +9,14 @@ const providers = {
 
   groq: {
     name: "Groq",
-    key: process.env.GROQ_API_KEY, 
+    key: process.env.GROQ_API_KEY,
     enabled: Boolean(process.env.GROQ_API_KEY),
     features: ["chat", "speech-to-text"]
   },
 
   tavily: {
     name: "Tavily Search",
-    key: tvly-1NMQs0-pvEe5EbtFFTlcUn9oZRuHFytc99c0CsvQx1IPIXVoF,
+    key: process.env.TAVILY_API_KEY,
     enabled: Boolean(process.env.TAVILY_API_KEY),
     features: ["web-search"]
   },
