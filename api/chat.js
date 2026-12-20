@@ -11,8 +11,12 @@ i podawaj linki do źródeł. Nie wymyślaj źródeł.
 
 const OPENROUTER_MODELS = [
   "nvidia/nemotron-3.5-super-vl:free",
-  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-  "openrouter/free"
+  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+];
+
+const GEMINI_MODELS = [
+  "gemini-3.8-flash",
+  "gemini-3.5-flash-lite"
 ];
 
 function getTextFromMessage(content) {
@@ -38,8 +42,9 @@ function getImageParts(content) {
       /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(part.image_url.url)
     )
     .map(part => {
-      const url = part.image_url.url;
-      const match = url.match(/^data:(image\/(?:jpeg|jpg|png|webp));base64,(.+)$/i);
+      const match = part.image_url.url.match(
+        /^data:(image\/(?:jpeg|jpg|png|webp));base64,(.+)$/i
+      );
 
       if (!match) return null;
 
@@ -57,9 +62,9 @@ function toGeminiContents(messages) {
 
     if (typeof msg.content === "string") {
       parts.push({ text: msg.content });
-    } else {
+    } else if (Array.isArray(msg.content)) {
       for (const part of msg.content) {
-        if (part.type === "text") {
+        if (part.type === "text" && typeof part.text === "string") {
           parts.push({ text: part.text });
         }
 
@@ -82,7 +87,15 @@ function toGeminiContents(messages) {
       role: msg.role === "assistant" ? "model" : "user",
       parts
     };
-  });
+  }).filter(item => item.parts.length > 0);
+}
+
+async function readJson(response) {
+  try {
+    return await response.json();
+  } catch {
+    return {};
+  }
 }
 
 async function searchWeb(query) {
@@ -103,14 +116,17 @@ async function searchWeb(query) {
       search_depth: "basic",
       max_results: 5,
       include_answer: true
-    })
+    }),
+    signal: AbortSignal.timeout(20000)
   });
 
-  if (!response.ok) {
-    throw new Error(`Tavily HTTP ${response.status}`);
-  }
+  const data = await readJson(response);
 
-  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(
+      data.error || `Tavily HTTP ${response.status}`
+    );
+  }
 
   const sources = (data.results || []).slice(0, 5).map(item => ({
     title: item.title || "Źródło",
@@ -130,9 +146,17 @@ async function searchWeb(query) {
 
 async function askGemini(messages, searchContext) {
   const key = process.env.GEMINI_API_KEY;
+
   if (!key) throw new Error("Brak klucza Gemini.");
 
-  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+  const customModel = process.env.GEMINI_MODEL;
+
+  const models = [
+    ...(customModel ? [customModel] : []),
+    ...GEMINI_MODELS
+  ].filter((model, index, array) =>
+    array.indexOf(model) === index
+  );
 
   const contents = toGeminiContents(messages);
 
@@ -142,51 +166,74 @@ async function askGemini(messages, searchContext) {
     });
   }
 
-  const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [{ text: SYSTEM_PROMPT }]
-        },
-        contents,
-        generationConfig: {
-          temperature: 0.6,
-          maxOutputTokens: 900
+  const errors = [];
+
+  for (const model of models) {
+    try {
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{ text: SYSTEM_PROMPT }]
+            },
+            contents,
+            generationConfig: {
+              temperature: 0.6,
+              maxOutputTokens: 900
+            }
+          }),
+          signal: AbortSignal.timeout(45000)
         }
-      })
+      );
+
+      const data = await readJson(response);
+
+      if (!response.ok) {
+        throw new Error(
+          data.error?.message || `Gemini HTTP ${response.status}`
+        );
+      }
+
+      const answer = (data.candidates?.[0]?.content?.parts || [])
+        .map(part => part.text || "")
+        .join("")
+        .trim();
+
+      if (!answer) {
+        throw new Error("Gemini nie zwrócił odpowiedzi.");
+      }
+
+      return { answer, model };
+
+    } catch (error) {
+      console.error(`FIGO Gemini ${model}:`, error.message);
+      errors.push(`${model}: ${error.message}`);
     }
-  );
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.error?.message || `Gemini HTTP ${response.status}`);
   }
 
-  const answer = (data.candidates?.[0]?.content?.parts || [])
-    .map(part => part.text || "")
-    .join("")
-    .trim();
-
-  if (!answer) throw new Error("Gemini nie zwrócił odpowiedzi.");
-
-  return { answer, model };
+  throw new Error(errors.join(" | "));
 }
 
 async function askGroq(messages, searchContext) {
   const key = process.env.GROQ_API_KEY;
+
   if (!key) throw new Error("Brak klucza Groq.");
 
-  const model = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
+  const model = process.env.GROQ_MODEL ||
+    "llama-3.3-70b-versatile";
 
   const groqMessages = [
     {
       role: "system",
       content: SYSTEM_PROMPT +
-        (searchContext ? `\n\nWYNIKI WYSZUKIWANIA:\n${searchContext}` : "")
+        (searchContext
+          ? `\n\nWYNIKI WYSZUKIWANIA:\n${searchContext}`
+          : "")
     },
     ...messages.map(msg => ({
       role: msg.role,
@@ -207,14 +254,17 @@ async function askGroq(messages, searchContext) {
         messages: groqMessages,
         temperature: 0.6,
         max_tokens: 900
-      })
+      }),
+      signal: AbortSignal.timeout(45000)
     }
   );
 
-  const data = await response.json();
+  const data = await readJson(response);
 
   if (!response.ok) {
-    throw new Error(data.error?.message || `Groq HTTP ${response.status}`);
+    throw new Error(
+      data.error?.message || `Groq HTTP ${response.status}`
+    );
   }
 
   const answer = data.choices?.[0]?.message?.content;
@@ -223,63 +273,87 @@ async function askGroq(messages, searchContext) {
     throw new Error("Groq nie zwrócił odpowiedzi.");
   }
 
-  return { answer, model: data.model || model };
+  return {
+    answer,
+    model: data.model || model
+  };
 }
 
 async function askOpenRouter(messages, searchContext, hasImage) {
   const key = process.env.OPENROUTER_API_KEY;
-  if (!key) throw new Error("Brak klucza OpenRouter.");
 
-  const models = hasImage
-    ? OPENROUTER_MODELS
-    : OPENROUTER_MODELS;
+  if (!key) throw new Error("Brak klucza OpenRouter.");
 
   const routerMessages = [
     {
       role: "system",
       content: SYSTEM_PROMPT +
-        (searchContext ? `\n\nWYNIKI WYSZUKIWANIA:\n${searchContext}` : "")
+        (searchContext
+          ? `\n\nWYNIKI WYSZUKIWANIA:\n${searchContext}`
+          : "")
     },
     ...messages
   ];
 
-  const response = await fetch(
-    "https://openrouter.ai/api/v1/chat/completions",
+  const requests = [
     {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${key}`,
-        "Content-Type": "application/json",
-        "X-Title": "FIGO SPACE"
-      },
-      body: JSON.stringify({
-        models,
-        messages: routerMessages,
-        provider: { allow_fallbacks: true },
-        max_tokens: 900,
-        temperature: 0.6
-      })
+      models: OPENROUTER_MODELS,
+      provider: { allow_fallbacks: true }
+    },
+    {
+      model: "openrouter/free"
     }
-  );
+  ];
 
-  const data = await response.json();
+  const errors = [];
 
-  if (!response.ok || data.error) {
-    throw new Error(
-      data.error?.message || `OpenRouter HTTP ${response.status}`
-    );
+  for (const routing of requests) {
+    try {
+      const response = await fetch(
+        "https://openrouter.ai/api/v1/chat/completions",
+        {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${key}`,
+            "Content-Type": "application/json",
+            "X-Title": "FIGO SPACE"
+          },
+          body: JSON.stringify({
+            ...routing,
+            messages: routerMessages,
+            max_tokens: 900,
+            temperature: 0.6
+          }),
+          signal: AbortSignal.timeout(45000)
+        }
+      );
+
+      const data = await readJson(response);
+
+      if (!response.ok || data.error) {
+        throw new Error(
+          data.error?.message || `OpenRouter HTTP ${response.status}`
+        );
+      }
+
+      const answer = data.choices?.[0]?.message?.content;
+
+      if (!answer || typeof answer !== "string") {
+        throw new Error("OpenRouter nie zwrócił odpowiedzi.");
+      }
+
+      return {
+        answer,
+        model: data.model || "OpenRouter"
+      };
+
+    } catch (error) {
+      console.error("FIGO OpenRouter:", error.message);
+      errors.push(error.message);
+    }
   }
 
-  const answer = data.choices?.[0]?.message?.content;
-
-  if (!answer || typeof answer !== "string") {
-    throw new Error("OpenRouter nie zwrócił odpowiedzi.");
-  }
-
-  return {
-    answer,
-    model: data.model || "OpenRouter"
-  };
+  throw new Error(errors.join(" | "));
 }
 
 export default async function handler(req, res) {
@@ -294,7 +368,9 @@ export default async function handler(req, res) {
   try {
     const body = req.body || {};
     const { messages } = body;
-    const webSearch = body.webSearch === true || body.search === true;
+
+    const webSearch =
+      body.webSearch === true || body.search === true;
 
     if (!Array.isArray(messages) || messages.length === 0) {
       return res.status(400).json({
@@ -331,7 +407,10 @@ export default async function handler(req, res) {
           throw new Error("Wiadomość ze zdjęciem jest nieprawidłowa.");
         }
 
-        return { role: msg.role, content: parts };
+        return {
+          role: msg.role,
+          content: parts
+        };
       }
 
       throw new Error("Nieobsługiwany format wiadomości.");
@@ -345,7 +424,9 @@ export default async function handler(req, res) {
       .reverse()
       .find(msg => msg.role === "user");
 
-    const query = getTextFromMessage(lastUserMessage?.content).slice(0, 500);
+    const query = getTextFromMessage(
+      lastUserMessage?.content
+    ).slice(0, 500);
 
     let searchContext = "";
     let searchSources = [];
@@ -354,9 +435,11 @@ export default async function handler(req, res) {
     if (webSearch && query && process.env.TAVILY_API_KEY) {
       try {
         const search = await searchWeb(query);
+
         searchContext = search.context;
         searchSources = search.sources;
         searchUsed = searchSources.length > 0;
+
       } catch (error) {
         console.error("FIGO SEARCH:", error.message);
       }
@@ -381,7 +464,11 @@ export default async function handler(req, res) {
     if (process.env.OPENROUTER_API_KEY) {
       providers.push({
         name: "OpenRouter",
-        run: () => askOpenRouter(safeMessages, searchContext, hasImage)
+        run: () => askOpenRouter(
+          safeMessages,
+          searchContext,
+          hasImage
+        )
       });
     }
 
@@ -404,14 +491,21 @@ export default async function handler(req, res) {
           searchUsed,
           searchSources
         });
+
       } catch (error) {
-        console.error(`FIGO ${provider.name}:`, error.message);
-        errors.push(`${provider.name}: ${error.message}`);
+        console.error(
+          `FIGO ${provider.name}:`,
+          error.message
+        );
+
+        errors.push(
+          `${provider.name}: ${error.message}`
+        );
       }
     }
 
     return res.status(502).json({
-      error: "Wszyscy dostawcy AI są teraz niedostępni.",
+      error: "Nie udało się połączyć z dostawcami AI.",
       details: errors
     });
 
