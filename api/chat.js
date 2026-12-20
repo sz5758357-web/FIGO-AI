@@ -1,21 +1,300 @@
 
+const SYSTEM_PROMPT = `
+Jesteś FIGO, osobistym asystentem AI.
+Odpowiadasz po polsku, naturalnie i konkretnie.
+Pomagasz w codziennych zadaniach.
+Jeśli otrzymasz zdjęcie, analizujesz jego zawartość.
+Nie twierdzisz, że wykonałeś czynności, których nie wykonałeś.
+Jeśli dostaniesz wyniki wyszukiwania, korzystaj z nich
+i podawaj linki do źródeł. Nie wymyślaj źródeł.
+`;
+
+const OPENROUTER_MODELS = [
+  "nvidia/nemotron-3.5-super-vl:free",
+  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+  "openrouter/free"
+];
+
+function getTextFromMessage(content) {
+  if (typeof content === "string") return content;
+
+  if (Array.isArray(content)) {
+    return content
+      .filter(part => part.type === "text" && typeof part.text === "string")
+      .map(part => part.text)
+      .join(" ");
+  }
+
+  return "";
+}
+
+function getImageParts(content) {
+  if (!Array.isArray(content)) return [];
+
+  return content
+    .filter(part =>
+      part.type === "image_url" &&
+      typeof part.image_url?.url === "string" &&
+      /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(part.image_url.url)
+    )
+    .map(part => {
+      const url = part.image_url.url;
+      const match = url.match(/^data:(image\/(?:jpeg|jpg|png|webp));base64,(.+)$/i);
+
+      if (!match) return null;
+
+      return {
+        mimeType: match[1],
+        data: match[2]
+      };
+    })
+    .filter(Boolean);
+}
+
+function toGeminiContents(messages) {
+  return messages.map(msg => {
+    const parts = [];
+
+    if (typeof msg.content === "string") {
+      parts.push({ text: msg.content });
+    } else {
+      for (const part of msg.content) {
+        if (part.type === "text") {
+          parts.push({ text: part.text });
+        }
+
+        if (part.type === "image_url") {
+          const image = getImageParts([part])[0];
+
+          if (image) {
+            parts.push({
+              inlineData: {
+                mimeType: image.mimeType,
+                data: image.data
+              }
+            });
+          }
+        }
+      }
+    }
+
+    return {
+      role: msg.role === "assistant" ? "model" : "user",
+      parts
+    };
+  });
+}
+
+async function searchWeb(query) {
+  const key = process.env.TAVILY_API_KEY;
+
+  if (!key || !query) {
+    return { context: "", sources: [] };
+  }
+
+  const response = await fetch("https://api.tavily.com/search", {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${key}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      query,
+      search_depth: "basic",
+      max_results: 5,
+      include_answer: true
+    })
+  });
+
+  if (!response.ok) {
+    throw new Error(`Tavily HTTP ${response.status}`);
+  }
+
+  const data = await response.json();
+
+  const sources = (data.results || []).slice(0, 5).map(item => ({
+    title: item.title || "Źródło",
+    url: item.url,
+    content: item.content || ""
+  }));
+
+  const context = [
+    data.answer ? `Podsumowanie wyszukiwania: ${data.answer}` : "",
+    ...sources.map((item, index) =>
+      `[${index + 1}] ${item.title}\n${item.content}\nURL: ${item.url}`
+    )
+  ].filter(Boolean).join("\n\n");
+
+  return { context, sources };
+}
+
+async function askGemini(messages, searchContext) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new Error("Brak klucza Gemini.");
+
+  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+
+  const contents = toGeminiContents(messages);
+
+  if (searchContext && contents.length) {
+    contents[contents.length - 1].parts.push({
+      text: `\n\nWYNIKI WYSZUKIWANIA:\n${searchContext}`
+    });
+  }
+
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: SYSTEM_PROMPT }]
+        },
+        contents,
+        generationConfig: {
+          temperature: 0.6,
+          maxOutputTokens: 900
+        }
+      })
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.error?.message || `Gemini HTTP ${response.status}`);
+  }
+
+  const answer = (data.candidates?.[0]?.content?.parts || [])
+    .map(part => part.text || "")
+    .join("")
+    .trim();
+
+  if (!answer) throw new Error("Gemini nie zwrócił odpowiedzi.");
+
+  return { answer, model };
+}
+
+async function askGroq(messages, searchContext) {
+  const key = process.env.GROQ_API_KEY;
+  if (!key) throw new Error("Brak klucza Groq.");
+
+  const model = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
+
+  const groqMessages = [
+    {
+      role: "system",
+      content: SYSTEM_PROMPT +
+        (searchContext ? `\n\nWYNIKI WYSZUKIWANIA:\n${searchContext}` : "")
+    },
+    ...messages.map(msg => ({
+      role: msg.role,
+      content: getTextFromMessage(msg.content)
+    }))
+  ];
+
+  const response = await fetch(
+    "https://api.groq.com/openai/v1/chat/completions",
+    {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${key}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model,
+        messages: groqMessages,
+        temperature: 0.6,
+        max_tokens: 900
+      })
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.error?.message || `Groq HTTP ${response.status}`);
+  }
+
+  const answer = data.choices?.[0]?.message?.content;
+
+  if (!answer || typeof answer !== "string") {
+    throw new Error("Groq nie zwrócił odpowiedzi.");
+  }
+
+  return { answer, model: data.model || model };
+}
+
+async function askOpenRouter(messages, searchContext, hasImage) {
+  const key = process.env.OPENROUTER_API_KEY;
+  if (!key) throw new Error("Brak klucza OpenRouter.");
+
+  const models = hasImage
+    ? OPENROUTER_MODELS
+    : OPENROUTER_MODELS;
+
+  const routerMessages = [
+    {
+      role: "system",
+      content: SYSTEM_PROMPT +
+        (searchContext ? `\n\nWYNIKI WYSZUKIWANIA:\n${searchContext}` : "")
+    },
+    ...messages
+  ];
+
+  const response = await fetch(
+    "https://openrouter.ai/api/v1/chat/completions",
+    {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${key}`,
+        "Content-Type": "application/json",
+        "X-Title": "FIGO SPACE"
+      },
+      body: JSON.stringify({
+        models,
+        messages: routerMessages,
+        provider: { allow_fallbacks: true },
+        max_tokens: 900,
+        temperature: 0.6
+      })
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok || data.error) {
+    throw new Error(
+      data.error?.message || `OpenRouter HTTP ${response.status}`
+    );
+  }
+
+  const answer = data.choices?.[0]?.message?.content;
+
+  if (!answer || typeof answer !== "string") {
+    throw new Error("OpenRouter nie zwrócił odpowiedzi.");
+  }
+
+  return {
+    answer,
+    model: data.model || "OpenRouter"
+  };
+}
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
 
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Użyj metody POST." });
-  }
-
-  const apiKey = process.env.OPENROUTER_API_KEY;
-
-  if (!apiKey) {
-    return res.status(500).json({
-      error: "Brak OPENROUTER_API_KEY w ustawieniach Vercel."
+    return res.status(405).json({
+      error: "Użyj metody POST."
     });
   }
 
   try {
-    const { messages } = req.body || {};
+    const body = req.body || {};
+    const { messages } = body;
+    const webSearch = body.webSearch === true || body.search === true;
 
     if (!Array.isArray(messages) || messages.length === 0) {
       return res.status(400).json({
@@ -42,10 +321,7 @@ export default async function handler(req, res) {
           }
 
           if (part.type === "image_url") {
-            const url = part.image_url?.url;
-
-            return typeof url === "string" &&
-              /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(url);
+            return getImageParts([part]).length > 0;
           }
 
           return false;
@@ -55,93 +331,88 @@ export default async function handler(req, res) {
           throw new Error("Wiadomość ze zdjęciem jest nieprawidłowa.");
         }
 
-        return {
-          role: msg.role,
-          content: parts
-        };
+        return { role: msg.role, content: parts };
       }
 
       throw new Error("Nieobsługiwany format wiadomości.");
     });
 
     const hasImage = safeMessages.some(msg =>
-      Array.isArray(msg.content) &&
-      msg.content.some(part => part.type === "image_url")
+      getImageParts(msg.content).length > 0
     );
 
-    const models = hasImage
-      ? [
-          "nvidia/nemotron-3.5-super-vl:free",
-          "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-          "openrouter/free"
-        ]
-      : [
-          "openrouter/free",
-          "nvidia/nemotron-3.5-super-vl:free",
-          "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
-        ];
+    const lastUserMessage = [...safeMessages]
+      .reverse()
+      .find(msg => msg.role === "user");
 
-    const response = await fetch(
-      "https://openrouter.ai/api/v1/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
-          "X-Title": "FIGO SPACE"
-        },
-        body: JSON.stringify({
-          models,
-          messages: [
-            {
-              role: "system",
-              content:
-                "Jesteś FIGO, osobistym asystentem AI. " +
-                "Mówisz po polsku, naturalnie, konkretnie i przyjaźnie. " +
-                "Pomagasz w codziennych zadaniach. " +
-                "Jeśli otrzymasz zdjęcie, analizujesz jego zawartość. " +
-                "Nie twierdzisz, że wykonałeś czynności, których nie wykonałeś."
-            },
-            ...safeMessages
-          ],
-          provider: {
-            allow_fallbacks: true
-          },
-          max_tokens: 700,
-          temperature: 0.6
-        })
+    const query = getTextFromMessage(lastUserMessage?.content).slice(0, 500);
+
+    let searchContext = "";
+    let searchSources = [];
+    let searchUsed = false;
+
+    if (webSearch && query && process.env.TAVILY_API_KEY) {
+      try {
+        const search = await searchWeb(query);
+        searchContext = search.context;
+        searchSources = search.sources;
+        searchUsed = searchSources.length > 0;
+      } catch (error) {
+        console.error("FIGO SEARCH:", error.message);
       }
-    );
+    }
 
-    const data = await response.json();
+    const providers = [];
 
-    if (!response.ok || data.error) {
-      const err = data.error || {};
-
-      console.error("FIGO OpenRouter:", {
-        status: response.status,
-        error: err
-      });
-
-      return res.status(502).json({
-        error:
-          `${err.message || "Dostawca AI jest niedostępny."} ` +
-          `| HTTP: ${response.status} ` +
-          `| Kod: ${err.code || "brak"}`
+    if (process.env.GEMINI_API_KEY) {
+      providers.push({
+        name: "Gemini",
+        run: () => askGemini(safeMessages, searchContext)
       });
     }
 
-    const answer = data.choices?.[0]?.message?.content;
-
-    if (!answer || typeof answer !== "string") {
-      return res.status(502).json({
-        error: "Model nie zwrócił tekstowej odpowiedzi."
+    if (!hasImage && process.env.GROQ_API_KEY) {
+      providers.push({
+        name: "Groq",
+        run: () => askGroq(safeMessages, searchContext)
       });
     }
 
-    return res.status(200).json({
-      answer,
-      model: data.model || "OpenRouter"
+    if (process.env.OPENROUTER_API_KEY) {
+      providers.push({
+        name: "OpenRouter",
+        run: () => askOpenRouter(safeMessages, searchContext, hasImage)
+      });
+    }
+
+    if (!providers.length) {
+      return res.status(500).json({
+        error: "Nie znaleziono aktywnego dostawcy AI w Vercel."
+      });
+    }
+
+    const errors = [];
+
+    for (const provider of providers) {
+      try {
+        const result = await provider.run();
+
+        return res.status(200).json({
+          answer: result.answer,
+          model: result.model,
+          provider: provider.name,
+          searchUsed,
+          searchSources
+        });
+      } catch (error) {
+        console.error(`FIGO ${provider.name}:`, error.message);
+        errors.push(`${provider.name}: ${error.message}`);
+      }
+    }
+
+    return res.status(502).json({
+      error: "Wszyscy dostawcy AI są teraz niedostępni.",
+      details: errors
     });
 
   } catch (error) {
